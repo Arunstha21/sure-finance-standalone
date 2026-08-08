@@ -991,6 +991,12 @@ ActiveRecord::Schema[7.2].define(version: 2026_08_08_150000) do
     t.datetime "revoked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "depository_participant_id"
+    t.string "client_id_hint"
+    t.datetime "next_refresh_due_at"
+    t.datetime "last_reminder_sent_at"
+    t.string "last_sync_error_code"
+    t.datetime "last_sync_error_at"
     t.bigint "client_id"
     t.string "dp_code"
     t.string "dp_name"
@@ -1001,6 +1007,28 @@ ActiveRecord::Schema[7.2].define(version: 2026_08_08_150000) do
     t.index ["family_id"], name: "index_mero_share_connections_on_family_id"
     t.index ["pairing_code_digest"], name: "idx_mero_share_connections_pairing_code", unique: true, where: "(pairing_code_digest IS NOT NULL)"
     t.index ["user_id"], name: "index_mero_share_connections_on_user_id"
+  end
+
+  create_table "mero_share_sync_sessions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "mero_share_connection_id", null: false
+    t.uuid "user_id", null: false
+    t.string "status", default: "pending", null: false
+    t.string "browser_engine", default: "chrome", null: false
+    t.string "failure_code"
+    t.string "callback_token_digest"
+    t.datetime "callback_token_expires_at"
+    t.datetime "callback_token_used_at"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.integer "duration_ms"
+    t.integer "imported_accounts_count"
+    t.integer "imported_holdings_count"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["callback_token_digest"], name: "idx_mero_share_sync_sessions_callback_token", unique: true, where: "(callback_token_digest IS NOT NULL)"
+    t.index ["mero_share_connection_id", "status"], name: "idx_mero_share_sync_sessions_connection_status"
+    t.index ["mero_share_connection_id"], name: "index_mero_share_sync_sessions_on_mero_share_connection_id"
+    t.index ["user_id"], name: "index_mero_share_sync_sessions_on_user_id"
   end
 
   create_table "messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1270,7 +1298,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_08_08_150000) do
     t.index ["kind"], name: "index_securities_on_kind"
     t.index ["price_provider", "offline_reason"], name: "index_securities_on_price_provider_and_offline_reason"
     t.index ["price_provider"], name: "index_securities_on_price_provider"
-    t.check_constraint "kind::text = ANY (ARRAY['standard'::character varying, 'cash'::character varying]::text[])", name: "chk_securities_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['standard'::character varying::text, 'cash'::character varying::text])", name: "chk_securities_kind"
   end
 
   create_table "security_prices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1670,6 +1698,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_08_08_150000) do
   add_foreign_key "mero_share_accounts", "mero_share_connections"
   add_foreign_key "mero_share_connections", "families"
   add_foreign_key "mero_share_connections", "users"
+  add_foreign_key "mero_share_sync_sessions", "mero_share_connections"
+  add_foreign_key "mero_share_sync_sessions", "users"
   add_foreign_key "messages", "chats"
   add_foreign_key "mobile_devices", "users"
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
