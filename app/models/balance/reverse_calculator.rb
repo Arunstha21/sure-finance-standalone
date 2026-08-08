@@ -3,10 +3,17 @@ class Balance::ReverseCalculator < Balance::BaseCalculator
     Rails.logger.tagged("Balance::ReverseCalculator") do
       # Since it's a reverse sync, we're starting with the "end of day" balance components and
       # calculating backwards to derive the "start of day" balance components.
-      end_cash_balance = derive_cash_balance_on_date_from_total(
-        total_balance: account.current_anchor_balance,
-        date: account.current_anchor_date
-      )
+      end_cash_balance = if mero_share_position_only_portfolio?
+        # CDSC's aggregate portfolio total can differ from the sum of its
+        # per-scrip values by a few paisa. It is a portfolio valuation, not
+        # untracked brokerage cash that should be carried through history.
+        0
+      else
+        derive_cash_balance_on_date_from_total(
+          total_balance: account.current_anchor_balance,
+          date: account.current_anchor_date
+        )
+      end
       end_non_cash_balance = account.current_anchor_balance - end_cash_balance
 
       # Calculates in reverse-chronological order (End of day -> Start of day)
@@ -29,6 +36,13 @@ class Balance::ReverseCalculator < Balance::BaseCalculator
           market_value_change = market_value_change_on_date(date, flows)
         end
 
+        non_cash_adjustments = mero_share_non_cash_adjustment(
+          start_non_cash_balance: start_non_cash_balance,
+          end_non_cash_balance: end_non_cash_balance,
+          flows: flows,
+          market_value_change: market_value_change
+        )
+
         output_balance = build_balance(
           date: date,
           balance: end_cash_balance + end_non_cash_balance,
@@ -39,7 +53,8 @@ class Balance::ReverseCalculator < Balance::BaseCalculator
           cash_outflows: flows[:cash_outflows],
           non_cash_inflows: flows[:non_cash_inflows],
           non_cash_outflows: flows[:non_cash_outflows],
-          net_market_flows: market_value_change
+          net_market_flows: market_value_change,
+          non_cash_adjustments: non_cash_adjustments
         )
 
         end_cash_balance = start_cash_balance
@@ -57,7 +72,7 @@ class Balance::ReverseCalculator < Balance::BaseCalculator
     # Positive entries amount on an "asset" account means, "account value has decreased"
     # Positive entries amount on a "liability" account means, "account debt has increased"
     def signed_entry_flows(entries)
-      entry_flows = entries.sum(&:amount)
+      entry_flows = cash_entry_amount_sum(entries)
       account.asset? ? entry_flows : -entry_flows
     end
 

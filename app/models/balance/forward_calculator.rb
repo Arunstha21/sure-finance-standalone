@@ -37,6 +37,12 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
 
         cash_adjustments = cash_adjustments_for_date(start_cash_balance, end_cash_balance, (flows[:cash_inflows] - flows[:cash_outflows]) * flows_factor)
         non_cash_adjustments = non_cash_adjustments_for_date(start_non_cash_balance, end_non_cash_balance, (flows[:non_cash_inflows] - flows[:non_cash_outflows]) * flows_factor)
+        non_cash_adjustments += mero_share_non_cash_adjustment(
+          start_non_cash_balance: start_non_cash_balance,
+          end_non_cash_balance: end_non_cash_balance,
+          flows: flows,
+          market_value_change: market_value_change
+        )
 
         output_balance = build_balance(
           date: date,
@@ -135,7 +141,7 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
     # Positive entries amount on an "asset" account means, "account value has decreased"
     # Positive entries amount on a "liability" account means, "account debt has increased"
     def signed_entry_flows(entries)
-      entry_flows = entries.sum(&:amount)
+      entry_flows = cash_entry_amount_sum(entries)
       account.asset? ? -entry_flows : entry_flows
     end
 

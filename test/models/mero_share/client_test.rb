@@ -42,6 +42,16 @@ class MeroShare::ClientTest < ActiveSupport::TestCase
       rows: [ portfolio_row("NABIL", quantity: 10, price: "400.0", value: 4000) ],
       total_value: 10_116
     )
+    stub_transaction_page(
+      page: 1,
+      total_items: 2,
+      rows: [ transaction_row("BGWT", credit: "17.0", debit: "-", quantity: "17.0", date: "2026-08-07T00:00:00Z") ]
+    )
+    stub_transaction_page(
+      page: 2,
+      total_items: 2,
+      rows: [ transaction_row("NABIL", credit: "-", debit: "10.0", quantity: "10.0", date: "2026-08-06T00:00:00Z") ]
+    )
     stub_request(:post, url_for(MeroShare::Client::WACC_PATH))
       .with(
         headers: authorization_header,
@@ -68,6 +78,11 @@ class MeroShare::ClientTest < ActiveSupport::TestCase
     assert account.fetch(:complete)
     assert_equal [ "BGWT", "NABIL" ], account.fetch(:holdings).pluck(:ticker)
     assert_equal 114.5455, account.fetch(:holdings).first.fetch(:wacc_rate)
+    assert_equal [ "BGWT", "NABIL" ], account.fetch(:transactions).pluck(:ticker)
+    assert_equal [ "Buy", "Sell" ], account.fetch(:transactions).pluck(:activity_label)
+    assert_equal [ 17, -10 ], account.fetch(:transactions).pluck(:quantity).map(&:to_i)
+    assert_in_delta 114.5455, account.fetch(:transactions).first.fetch(:wacc_rate).to_f
+    assert_in_delta 1947.2735, account.fetch(:transactions).first.fetch(:estimated_value).to_f
 
     assert_requested(:post, url_for(MeroShare::Client::AUTH_PATH), times: 1) do |request|
       JSON.parse(request.body) == {
@@ -77,6 +92,7 @@ class MeroShare::ClientTest < ActiveSupport::TestCase
       } && request.headers["Authorization"].blank?
     end
     assert_requested(:post, url_for(MeroShare::Client::PORTFOLIO_PATH), times: 2)
+    assert_requested(:post, url_for(MeroShare::Client::TRANSACTIONS_PATH), times: 2)
   end
 
   test "raises a safe authentication error when CDSC rejects credentials" do
@@ -133,6 +149,28 @@ class MeroShare::ClientTest < ActiveSupport::TestCase
         )
     end
 
+    def stub_transaction_page(page:, total_items:, rows:)
+      stub_request(:post, url_for(MeroShare::Client::TRANSACTIONS_PATH))
+        .with(
+          headers: authorization_header,
+          body: {
+            boid: "1301090002224896",
+            clientCode: "10900",
+            script: nil,
+            requestTypeScript: false,
+            page: page,
+            size: 200
+          }.to_json
+        )
+        .to_return(
+          status: 200,
+          body: {
+            totalItems: total_items,
+            transactionView: rows
+          }.to_json
+        )
+    end
+
     def portfolio_row(ticker, quantity:, price:, value:)
       {
         currentBalance: quantity,
@@ -141,6 +179,20 @@ class MeroShare::ClientTest < ActiveSupport::TestCase
         script: ticker,
         scriptDesc: "#{ticker} LTD. - ORDINARY SHARE",
         valueOfLastTransPrice: value
+      }
+    end
+
+    def transaction_row(ticker, credit:, debit:, quantity:, date:)
+      {
+        balAfterTrans: 39,
+        creditQty: credit,
+        debitQty: debit,
+        historyDesc: "ON-CR TD:875581 TX:756357 SET:1211002026151",
+        script: ticker,
+        scriptDesc: "#{ticker} LTD. - ORDINARY SHARE",
+        tranactionQty: quantity,
+        transCode: "2246",
+        transactionDate: date
       }
     end
 

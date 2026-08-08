@@ -9,6 +9,12 @@
 class MeroShareConnection < ApplicationRecord
   include Encryptable
 
+  class << self
+    def encryption_ready?
+      super || rails_encryption_configured?
+    end
+  end
+
   PAIRING_CODE_TTL = 15.minutes
 
   if encryption_ready?

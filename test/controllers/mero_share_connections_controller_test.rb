@@ -6,7 +6,6 @@ class MeroShareConnectionsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:family_admin)
     sign_in @user
-    MeroShareConnection.stubs(:encryption_ready?).returns(true)
     MeroShare::Client.stubs(:capitals).returns(capitals)
   end
 
@@ -14,7 +13,7 @@ class MeroShareConnectionsControllerTest < ActionDispatch::IntegrationTest
     get new_mero_share_connection_path
 
     assert_response :success
-    assert_select "select[name='mero_share_connection[client_id]']"
+    assert_select "select[name='mero_share_connection[client_id]']:not([disabled])"
     assert_select "option[value='1287']", text: /AAKASH CAPITAL LIMITED/
     assert_select "input[name='mero_share_connection[username]']"
     assert_select "input[name='mero_share_connection[password]']"

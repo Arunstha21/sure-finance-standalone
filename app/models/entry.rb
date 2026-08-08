@@ -102,6 +102,51 @@ class Entry < ApplicationRecord
       .where(entries: { excluded: false })
   }
 
+  # Presentation-only amount for legacy MeroShare records whose history had no
+  # stored cost basis. Newer MeroShare history is represented as Trades, with
+  # its WACC estimate intentionally used by the portfolio materializer.
+  def display_amount_money
+    estimated_amount = mero_share_wacc_estimated_signed_amount
+    return amount_money unless estimated_amount
+
+    Money.new(estimated_amount, currency)
+  end
+
+  def mero_share_transaction?
+    transaction? && source == "mero_share"
+  end
+
+  def mero_share_trade?
+    trade? && source == "mero_share"
+  end
+
+  def mero_share_history?
+    mero_share_transaction? || mero_share_trade?
+  end
+
+  # CDSC exposes ownership changes, not the brokerage cash ledger. Treat its
+  # reconstructed trades as position-only when materializing balances so Sure
+  # does not invent cash that existed before every purchase.
+  def mero_share_position_only_trade?
+    mero_share_trade?
+  end
+
+  def mero_share_wacc_estimate?
+    mero_share_wacc_estimated_signed_amount.present?
+  end
+
+  def mero_share_wacc_estimated_signed_amount
+    return nil unless mero_share_history?
+
+    if mero_share_trade?
+      return amount if entryable.price.to_d.positive?
+
+      return nil
+    end
+
+    entryable.mero_share_wacc_estimated_signed_amount
+  end
+
   # Returns uncategorized, non-transfer entries whose name matches the given filter string.
   # Used by the Quick Categorize Wizard to preview which transactions a rule would affect.
   # @param entries [ActiveRecord::Relation] pre-scoped entries (caller controls authorization)

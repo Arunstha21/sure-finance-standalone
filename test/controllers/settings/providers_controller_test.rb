@@ -24,6 +24,24 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "MeroShare Manage link navigates outside its provider frame" do
+    user = users(:family_admin)
+    connection = user.family.mero_share_connections.create!(
+      user: user,
+      name: "MeroShare · 19000",
+      client_id: 1287,
+      dp_code: "19000",
+      dp_name: "AAKASH CAPITAL LIMITED",
+      username: "mero-user",
+      password: "secret-password"
+    )
+
+    get settings_providers_url
+
+    assert_response :success
+    assert_select "#mero-share-providers-panel a[href=?][data-turbo-frame='_top']", mero_share_connection_path(connection), text: "Manage"
+  end
+
   test "correctly identifies declared vs dynamic fields" do
     # All current provider fields are dynamic, but the logic should correctly
     # distinguish between declared and dynamic fields

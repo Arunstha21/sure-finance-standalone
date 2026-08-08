@@ -19,7 +19,7 @@
               <% end %>
             </p>
           </div>
-          <%= link_to "Manage", mero_share_connection_path(connection), class: "btn btn--outline" %>
+          <%= link_to "Manage", mero_share_connection_path(connection), class: "btn btn--outline", data: { turbo_frame: "_top" } %>
         </div>
       <% end %>
     </div>

@@ -13,7 +13,7 @@ class Provider::SnaptradeAdapter < Provider::Base
 
   # Returns connection configurations for this provider
   def self.connection_configs(family:)
-    return [] unless family.can_connect_snaptrade?
+    return [] unless family.can_connect_snaptrade? && family.has_snaptrade_credentials?
 
     [ {
       key: "snaptrade",

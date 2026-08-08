@@ -19,17 +19,31 @@
         </div>
 
         <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2">
-            <span class="font-medium"><%= end_balance_money.format %></span>
-            <%= render DS::Tooltip.new(text: "The end of day balance, after all transactions and adjustments", placement: "left", size: "sm") %>
-          </div>
+          <% if mero_share_quantity_history? %>
+            <div class="flex items-center gap-2">
+              <span class="font-medium">—</span>
+              <%= render DS::Tooltip.new(text: "MeroShare did not provide an execution value, so a portfolio balance is unavailable for this historical date.", placement: "left", size: "sm") %>
+            </div>
+          <% else %>
+            <div class="flex items-center gap-2">
+              <span class="font-medium"><%= end_balance_money.format %></span>
+              <%= render DS::Tooltip.new(text: "The end of day balance, after all transactions and adjustments", placement: "left", size: "sm") %>
+            </div>
+          <% end %>
           <%= helpers.icon "chevron-down", class: "group-open:rotate-180" %>
         </div>
       </div>
     </summary>
 
     <div class="p-4">
-      <% if balance %>
+      <% if mero_share_quantity_history? %>
+        <div class="rounded-lg border border-secondary bg-container p-3 text-sm">
+          <p class="font-medium text-primary">MeroShare quantity history</p>
+          <p class="mt-1 text-secondary">
+            CDSC provides the share quantity and date, but not the execution value. Sure cannot calculate a historical portfolio balance for this date. The WACC estimate shown on the transaction is for reference and is not added to balances.
+          </p>
+        </div>
+      <% elsif balance %>
         <%= render UI::Account::BalanceReconciliation.new(balance: balance, account: account) %>
       <% else %>
         <p class="text-sm text-secondary">No balance data available for this date</p>

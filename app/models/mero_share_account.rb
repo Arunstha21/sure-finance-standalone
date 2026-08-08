@@ -4,6 +4,12 @@
 class MeroShareAccount < ApplicationRecord
   include Encryptable
 
+  class << self
+    def encryption_ready?
+      super || rails_encryption_configured?
+    end
+  end
+
   # Raw snapshots contain only normalized portfolio/WACC rows. Encrypt them when
   # the instance has Active Record encryption configured, just like other
   # provider payloads.

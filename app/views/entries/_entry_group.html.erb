@@ -1,4 +1,6 @@
 <%# locals: (date:, entries:, content:, totals: false) %>
+<% has_mero_share_estimate = entries.any?(&:mero_share_wacc_estimate?) %>
+<% has_unpriced_mero_share_entry = entries.any? { |entry| entry.mero_share_history? && !entry.mero_share_wacc_estimate? } %>
 
 <div id="entry-group-<%= date %>" class="bg-container-inset rounded-xl p-1 w-full" data-bulk-select-target="group">
   <div class="py-2 px-4 flex items-center justify-between font-medium text-xs text-secondary">
@@ -20,7 +22,15 @@
 
     <% if totals %>
       <div id="entry-group-<%= date %>-totals" class="privacy-sensitive">
-        <%= totals_by_currency(collection: entries, money_method: :amount_money, negate: true) %>
+        <% if has_unpriced_mero_share_entry %>
+          <span class="text-secondary" title="MeroShare did not provide an execution value for at least one transaction in this group.">Price unavailable</span>
+        <% elsif has_mero_share_estimate %>
+          <span title="MeroShare does not provide execution values. This total includes current WACC estimates.">
+            Est. <%= totals_by_currency(collection: entries, money_method: :display_amount_money, negate: true) %>
+          </span>
+        <% else %>
+          <%= totals_by_currency(collection: entries, money_method: :amount_money, negate: true) %>
+        <% end %>
       </div>
     <% end %>
   </div>

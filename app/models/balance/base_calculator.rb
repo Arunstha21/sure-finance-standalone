@@ -58,6 +58,8 @@ class Balance::BaseCalculator
 
     def flows_for_date(date)
       entries = sync_cache.get_entries(date)
+      cash_trades = entries.reject(&:mero_share_position_only_trade?)
+      mero_share_position_trades = entries.select(&:mero_share_position_only_trade?)
 
       cash_inflows = 0
       cash_outflows = 0
@@ -67,8 +69,10 @@ class Balance::BaseCalculator
       txn_inflow_sum = entries.select { |e| e.amount < 0 && e.transaction? }.sum(&:amount)
       txn_outflow_sum = entries.select { |e| e.amount >= 0 && e.transaction? }.sum(&:amount)
 
-      trade_cash_inflow_sum = entries.select { |e| e.amount < 0 && e.trade? }.sum(&:amount)
-      trade_cash_outflow_sum = entries.select { |e| e.amount >= 0 && e.trade? }.sum(&:amount)
+      trade_cash_inflow_sum = cash_trades.select { |e| e.amount < 0 && e.trade? }.sum(&:amount)
+      trade_cash_outflow_sum = cash_trades.select { |e| e.amount >= 0 && e.trade? }.sum(&:amount)
+      mero_share_buy_sum = mero_share_position_trades.select { |e| e.amount.positive? }.sum(&:amount)
+      mero_share_sell_sum = mero_share_position_trades.select { |e| e.amount.negative? }.sum(&:amount).abs
 
       if account.transaction_driven_non_cash_balance?
         non_cash_inflows = txn_inflow_sum.abs
@@ -80,6 +84,12 @@ class Balance::BaseCalculator
         # Trades are inverse (a "buy" is outflow of cash, but "inflow" of non-cash, aka "holdings")
         non_cash_outflows = trade_cash_inflow_sum.abs
         non_cash_inflows = trade_cash_outflow_sum
+
+        # MeroShare provides a complete quantity timeline but no brokerage cash
+        # ledger. Its WACC-priced Trades therefore add/remove a portfolio
+        # position directly instead of implying pre-existing cash.
+        non_cash_inflows += mero_share_buy_sum
+        non_cash_outflows += mero_share_sell_sum
       end
 
       {
@@ -116,6 +126,26 @@ class Balance::BaseCalculator
 
     def signed_entry_flows(entries)
       raise NotImplementedError, "Directional calculators must implement this method"
+    end
+
+    def cash_entry_amount_sum(entries)
+      entries.reject(&:mero_share_position_only_trade?).sum(&:amount)
+    end
+
+    def mero_share_position_only_portfolio?
+      return @mero_share_position_only_portfolio if defined?(@mero_share_position_only_portfolio)
+
+      portfolio_entries = account.entries.where.not(entryable_type: "Valuation")
+      @mero_share_position_only_portfolio = portfolio_entries.exists? && portfolio_entries.all?(&:mero_share_position_only_trade?)
+    end
+
+    def mero_share_non_cash_adjustment(start_non_cash_balance:, end_non_cash_balance:, flows:, market_value_change:)
+      return 0 unless mero_share_position_only_portfolio?
+
+      net_non_cash_flows = flows[:non_cash_inflows] - flows[:non_cash_outflows]
+      flows_factor = account.classification == "asset" ? 1 : -1
+
+      end_non_cash_balance - start_non_cash_balance - (net_non_cash_flows * flows_factor) - market_value_change
     end
 
     def build_balance(date:, **args)

@@ -96,6 +96,43 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_dom "#total-transactions", count: 1, text: "1"
   end
 
+  test "renders MeroShare WACC estimates without changing the entry amount" do
+    family = families(:empty)
+    sign_in users(:empty)
+    account = family.accounts.create!(
+      name: "MeroShare DEMAT",
+      balance: 0,
+      cash_balance: 0,
+      currency: "NPR",
+      accountable: Investment.new(subtype: "other")
+    )
+    entry = account.entries.create!(
+      name: "Buy 17 shares of BGWT",
+      amount: 0,
+      currency: "NPR",
+      date: Date.current,
+      source: "mero_share",
+      entryable: Transaction.new(
+        investment_activity_label: "Buy",
+        extra: {
+          "meroshare" => {
+            "quantity" => "17",
+            "estimated_value" => "1947.2735",
+            "amount_source" => "wacc_estimate"
+          }
+        }
+      )
+    )
+
+    get transactions_url
+
+    assert_response :success
+    assert_select "##{dom_id(entry)}", text: /Est\./
+    assert_select "##{dom_id(entry)}", text: /WACC/
+    assert_select "#entry-group-#{entry.date}-totals", text: /Est\./
+    assert_equal 0, entry.reload.amount.to_f
+  end
+
   test "can paginate" do
   family = families(:empty)
   sign_in users(:empty)

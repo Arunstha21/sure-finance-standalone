@@ -25,6 +25,9 @@ module Family::SnaptradeConnectable
   end
 
   def has_snaptrade_credentials?
-    snaptrade_items.where.not(client_id: nil).exists?
+    snaptrade_items
+      .where.not(client_id: [ nil, "" ])
+      .where.not(consumer_key: [ nil, "" ])
+      .exists?
   end
 end

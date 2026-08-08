@@ -19,6 +19,7 @@ module MeroShare
     AUTH_PATH = "/api/meroShare/auth/"
     OWN_DETAIL_PATH = "/api/meroShare/ownDetail/"
     PORTFOLIO_PATH = "/api/meroShareView/myPortfolio/"
+    TRANSACTIONS_PATH = "/api/meroShareView/myTransaction/"
     WACC_PATH = "/api/myPurchase/waccReport/"
 
     HTTP_TIMEOUT = 20
@@ -26,8 +27,10 @@ module MeroShare
     MAX_PROFILE_BYTES = 256.kilobytes
     MAX_CAPITALS_BYTES = 1.megabyte
     MAX_PORTFOLIO_BYTES = 5.megabytes
+    MAX_TRANSACTIONS_BYTES = 10.megabytes
     MAX_WACC_BYTES = 5.megabytes
     MAX_HOLDINGS = MeroShareAccount::Importer::MAX_HOLDINGS_PER_ACCOUNT
+    MAX_TRANSACTIONS = MeroShareAccount::Importer::MAX_TRANSACTIONS_PER_ACCOUNT
     PAGE_SIZE = 200
     CAPITALS_CACHE_KEY = "mero_share/capitals/v1"
 
@@ -74,8 +77,9 @@ module MeroShare
       raise InvalidResponse, "MeroShare profile did not include a client code" if client_code.blank?
 
       portfolio = portfolio(demat:, client_code:)
+      transactions = transaction_history(boid: demat, client_code:)
       wacc = wacc_report(demat:)
-      build_snapshot(detail:, demat:, portfolio:, wacc:)
+      build_snapshot(detail:, demat:, portfolio:, transactions:, wacc:)
     end
 
     private
@@ -158,7 +162,49 @@ module MeroShare
         payload
       end
 
-      def build_snapshot(detail:, demat:, portfolio:, wacc:)
+      def transaction_history(boid:, client_code:)
+        rows = []
+        page = 1
+        total_items = nil
+
+        loop do
+          payload = post_json(
+            TRANSACTIONS_PATH,
+            {
+              "boid" => boid,
+              "clientCode" => client_code,
+              "script" => nil,
+              "requestTypeScript" => false,
+              "page" => page,
+              "size" => PAGE_SIZE
+            },
+            max_bytes: MAX_TRANSACTIONS_BYTES
+          )
+          raise InvalidResponse, "MeroShare returned invalid transaction data" unless payload.is_a?(Hash)
+
+          page_rows = payload["transactionView"]
+          raise InvalidResponse, "MeroShare transaction data did not include rows" unless page_rows.is_a?(Array)
+
+          page_total_items = integer_value(payload["totalItems"])
+          raise InvalidResponse, "MeroShare returned an invalid transaction count" unless page_total_items&.>= 0
+
+          total_items ||= page_total_items
+          raise InvalidResponse, "MeroShare returned an inconsistent transaction count" if page_total_items != total_items
+          raise InvalidResponse, "MeroShare returned too many transactions" if total_items > MAX_TRANSACTIONS
+
+          rows.concat(page_rows)
+          raise InvalidResponse, "MeroShare returned more transaction rows than reported" if rows.length > total_items
+          raise InvalidResponse, "MeroShare returned too many transaction rows" if rows.length > MAX_TRANSACTIONS
+          break if rows.length == total_items
+          raise InvalidResponse, "MeroShare transaction pagination ended early" if page_rows.empty?
+
+          page += 1
+        end
+
+        rows
+      end
+
+      def build_snapshot(detail:, demat:, portfolio:, transactions:, wacc:)
         wacc_by_scrip = Array(wacc["waccReportResponse"]).filter_map do |row|
           next unless row.is_a?(Hash)
 
@@ -198,9 +244,95 @@ module MeroShare
               portfolio["totalValueOfPrevClosingPrice"].presence ||
               portfolio["totalValueAsOfPreviousClosingPrice"],
             complete: true,
-            holdings: holdings
+            holdings: holdings,
+            transactions: normalize_transactions(transactions, wacc_by_scrip: wacc_by_scrip)
           }.compact ]
         }
+      end
+
+      def normalize_transactions(rows, wacc_by_scrip: {})
+        rows.map.with_index do |raw_transaction, index|
+          raise InvalidResponse, "MeroShare transaction #{index + 1} is invalid" unless raw_transaction.is_a?(Hash)
+
+          transaction = raw_transaction.stringify_keys
+          ticker = transaction["script"].to_s.strip.upcase
+          unless ticker.match?(/\A[A-Z0-9][A-Z0-9.\-]{0,31}\z/)
+            raise InvalidResponse, "MeroShare transaction #{index + 1} has an invalid scrip"
+          end
+
+          credit_quantity = transaction_decimal(transaction["creditQty"])
+          debit_quantity = transaction_decimal(transaction["debitQty"])
+          transaction_quantity = transaction_decimal(
+            transaction["tranactionQty"].presence || transaction["transactionQty"]
+          )
+          quantity = signed_transaction_quantity(
+            credit_quantity: credit_quantity,
+            debit_quantity: debit_quantity,
+            transaction_quantity: transaction_quantity,
+            index: index
+          )
+          wacc_rate = transaction_decimal(wacc_by_scrip.dig(ticker, "averageBuyRate"))
+          estimated_value = quantity.abs * wacc_rate if wacc_rate&.positive? && quantity.nonzero?
+
+          {
+            ticker: ticker,
+            name: transaction["scriptDesc"].to_s.strip.presence || ticker,
+            quantity: quantity,
+            credit_quantity: credit_quantity,
+            debit_quantity: debit_quantity,
+            balance_after: transaction_decimal(transaction["balAfterTrans"]),
+            history_description: transaction["historyDesc"].to_s.strip.presence,
+            transaction_code: transaction["transCode"].to_s.strip.presence,
+            date: transaction_date(transaction["transactionDate"], index: index),
+            wacc_rate: wacc_rate,
+            estimated_value: estimated_value,
+            activity_label: transaction_activity_label(
+              quantity: quantity,
+              credit_quantity: credit_quantity,
+              debit_quantity: debit_quantity
+            )
+          }.compact
+        end
+      end
+
+      def transaction_decimal(value)
+        value = value.to_s.strip
+        return nil if value.blank? || value == "-"
+
+        decimal = BigDecimal(value.delete(","))
+        decimal if decimal.finite?
+      rescue ArgumentError
+        nil
+      end
+
+      def signed_transaction_quantity(credit_quantity:, debit_quantity:, transaction_quantity:, index:)
+        if debit_quantity.present? && debit_quantity.nonzero?
+          -debit_quantity.abs
+        elsif credit_quantity.present? && credit_quantity.nonzero?
+          credit_quantity.abs
+        elsif transaction_quantity.present?
+          transaction_quantity
+        else
+          raise InvalidResponse, "MeroShare transaction #{index + 1} has no quantity"
+        end
+      end
+
+      def transaction_activity_label(quantity:, credit_quantity:, debit_quantity:)
+        return "Sell" if debit_quantity.present? && debit_quantity.nonzero?
+        return "Buy" if credit_quantity.present? && credit_quantity.nonzero?
+        return "Sell" if quantity.negative?
+        return "Buy" if quantity.positive?
+
+        "Other"
+      end
+
+      def transaction_date(value, index:)
+        date = Date.parse(value.to_s)
+        raise InvalidResponse, "MeroShare transaction #{index + 1} has no date" unless date
+
+        date
+      rescue ArgumentError
+        raise InvalidResponse, "MeroShare transaction #{index + 1} has an invalid date"
       end
 
       def account_name(detail, demat)

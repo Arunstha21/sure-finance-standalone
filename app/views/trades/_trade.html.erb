@@ -1,6 +1,8 @@
 <%# locals: (entry:, balance_trend: nil, **) %>
 
 <% trade = entry.entryable %>
+<% mero_share_estimate = entry.mero_share_wacc_estimate? %>
+<% mero_share_price_unavailable = entry.mero_share_history? && !mero_share_estimate %>
 
 <%= turbo_frame_tag dom_id(entry) do %>
   <%= turbo_frame_tag dom_id(trade) do %>
@@ -54,9 +56,18 @@
             <%= icon "lock", size: "sm", class: "text-secondary" %>
           <% end %>
         <% end %>
-        <%= content_tag :p,
-                    format_money(-entry.amount_money),
-                    class: ["text-green-600": entry.amount.negative?] %>
+        <% if mero_share_estimate %>
+          <p class="privacy-sensitive text-secondary" title="MeroShare does not provide an execution value. This is an estimate using the current WACC.">
+            Est. <%= format_money(-entry.display_amount_money) %>
+            <span class="text-xs">WACC</span>
+          </p>
+        <% elsif mero_share_price_unavailable %>
+          <p class="text-secondary" title="MeroShare did not provide an execution value for this transaction.">—</p>
+        <% else %>
+          <%= content_tag :p,
+                      format_money(-entry.amount_money),
+                      class: ["text-green-600": entry.amount.negative?] %>
+        <% end %>
       </div>
     </div>
   <% end %>

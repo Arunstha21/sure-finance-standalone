@@ -136,6 +136,30 @@ class Transaction < ApplicationRecord
     false
   end
 
+  # MeroShare history gives us a quantity and date but not an execution value.
+  # The importer can attach the current WACC-based estimate strictly for display;
+  # it must never replace the Entry amount used in balance calculations.
+  def mero_share_wacc_estimated_amount
+    return nil unless mero_share_data["amount_source"] == "wacc_estimate"
+
+    amount = BigDecimal(mero_share_data["estimated_value"].to_s)
+    amount if amount.finite? && amount.positive?
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  def mero_share_wacc_estimated_signed_amount
+    amount = mero_share_wacc_estimated_amount
+    return nil unless amount
+
+    quantity = BigDecimal(mero_share_data["quantity"].to_s)
+    return nil unless quantity.finite? && quantity.nonzero?
+
+    quantity.negative? ? -amount : amount
+  rescue ArgumentError, TypeError
+    nil
+  end
+
   # Potential duplicate matching methods
   # These help users review and resolve fuzzy-matched pending/posted pairs
 
@@ -255,6 +279,11 @@ class Transaction < ApplicationRecord
     def potential_posted_match_data
       return nil unless extra.is_a?(Hash)
       extra["potential_posted_match"]
+    end
+
+    def mero_share_data
+      data = extra.is_a?(Hash) ? extra["meroshare"] : nil
+      data.is_a?(Hash) ? data : {}
     end
 
     def clear_merchant_unlinked_association

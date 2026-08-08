@@ -20,6 +20,13 @@ class AccountsController < ApplicationController
     @coinbase_items = visible_provider_items(family.coinbase_items.ordered.includes(:coinbase_accounts, :accounts, :syncs))
     @snaptrade_items = visible_provider_items(family.snaptrade_items.ordered.includes(:syncs, :snaptrade_accounts))
     @indexa_capital_items = visible_provider_items(family.indexa_capital_items.ordered.includes(:syncs, :indexa_capital_accounts))
+    @mero_share_accounts = family.accounts
+      .joins(:account_providers)
+      .where(account_providers: { provider_type: "MeroShareAccount" })
+      .where(id: @accessible_account_ids)
+      .where.not(status: :pending_deletion)
+      .distinct
+      .order(:name)
 
     # Build sync stats maps for all providers
     build_sync_stats_maps
@@ -62,8 +69,18 @@ class AccountsController < ApplicationController
         # Sync all provider items for this account
         # Each provider item will trigger an account sync when complete
         @account.account_providers.each do |account_provider|
-          item = account_provider.adapter&.item
-          item&.sync_later if item && !item.syncing?
+          if account_provider.provider.is_a?(MeroShareAccount)
+            account_provider.provider.mero_share_connection.sync_from_cdsc!
+            next
+          end
+
+          adapter = account_provider.adapter
+          next unless adapter&.respond_to?(:item)
+
+          item = adapter.item
+          next unless item&.respond_to?(:sync_later) && item.respond_to?(:syncing?)
+
+          item.sync_later unless item.syncing?
         end
       else
         # Manual accounts just need balance materialization
@@ -72,6 +89,9 @@ class AccountsController < ApplicationController
     end
 
     redirect_to account_path(@account)
+  rescue MeroShare::Client::Error, MeroShareAccount::Importer::InvalidSnapshot, ActiveRecord::RecordInvalid => error
+    Rails.logger.warn("MeroShare account sync failed account=#{@account.id} error=#{error.class.name}")
+    redirect_to account_path(@account), alert: "MeroShare could not be synced. Please check the connection and try again."
   end
 
   def sparkline

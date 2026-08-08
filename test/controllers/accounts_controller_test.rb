@@ -16,6 +16,81 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "MeroShare quantity history does not render a fabricated historical balance" do
+    user = users(:empty)
+    sign_in user
+    account = user.family.accounts.create!(
+      name: "MeroShare DEMAT",
+      owner: user,
+      balance: 0,
+      cash_balance: 0,
+      currency: "NPR",
+      accountable: Investment.new(subtype: "other")
+    )
+    entry = account.entries.create!(
+      name: "Buy 17 shares of BGWT",
+      amount: 0,
+      currency: "NPR",
+      date: Date.current - 1.day,
+      source: "mero_share",
+      entryable: Transaction.new(
+        investment_activity_label: "Buy",
+        extra: {
+          "meroshare" => {
+            "quantity" => "17",
+            "estimated_value" => "1947.2735",
+            "amount_source" => "wacc_estimate"
+          }
+        }
+      )
+    )
+    account.balances.create!(
+      date: entry.date,
+      balance: BigDecimal("0.03"),
+      cash_balance: BigDecimal("0.03"),
+      start_cash_balance: BigDecimal("0.03"),
+      start_non_cash_balance: 0,
+      currency: "NPR"
+    )
+
+    get account_url(account, tab: "activity")
+
+    assert_response :success
+    assert_select "##{dom_id(account, "entries_#{entry.date}")}" do
+      assert_select "p", text: "MeroShare quantity history"
+      assert_select "p", text: /CDSC provides the share quantity and date/
+      assert_select "p", text: "Start balance", count: 0
+      assert_select "span", text: "—"
+    end
+  end
+
+  test "investment account setup offers a MeroShare link" do
+    get new_investment_path(step: "method_select")
+
+    assert_response :success
+    assert_select "a[href=?][data-turbo-frame='_top']", new_mero_share_connection_path, text: "Link with MeroShare"
+  end
+
+  test "non-admins do not see the MeroShare account link" do
+    sign_in users(:family_member)
+
+    get new_investment_path(step: "method_select")
+
+    assert_response :success
+    assert_select "a[href=?]", new_mero_share_connection_path, count: 0
+  end
+
+  test "investment setup hides SnapTrade when the family has no credentials" do
+    family = users(:family_admin).family
+    family.snaptrade_items.destroy_all
+
+    get new_investment_path(step: "method_select")
+
+    assert_response :success
+    assert_select "a[href=?]", select_accounts_snaptrade_items_path(accountable_type: "Investment"), count: 0
+    assert_select "a[href=?]", new_mero_share_connection_path, text: "Link with MeroShare"
+  end
+
   test "activity pagination keeps activity tab when loaded from holdings tab" do
     investment = accounts(:investment)
 
@@ -69,6 +144,57 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
     post sync_account_url(@account)
     assert_redirected_to account_url(@account)
+  end
+
+  test "syncing a linked MeroShare account syncs its connection" do
+    investment = accounts(:investment)
+    connection = @user.family.mero_share_connections.create!(
+      user: @user,
+      name: "MeroShare · 19000",
+      client_id: 1287,
+      dp_code: "19000",
+      dp_name: "AAKASH CAPITAL LIMITED",
+      username: "mero-user",
+      password: "secret-password"
+    )
+    mero_share_account = connection.mero_share_accounts.create!(
+      boid: "1301090002224896",
+      name: "Personal DEMAT",
+      currency: "NPR"
+    )
+    AccountProvider.create!(account: investment, provider: mero_share_account)
+
+    Account.any_instance.expects(:syncing?).returns(false)
+    MeroShareConnection.any_instance.expects(:sync_from_cdsc!).once.returns([ investment ])
+
+    post sync_account_url(investment)
+
+    assert_redirected_to account_url(investment)
+  end
+
+  test "lists linked MeroShare accounts on the accounts index" do
+    investment = accounts(:investment)
+    connection = @user.family.mero_share_connections.create!(
+      user: @user,
+      name: "MeroShare · 19000",
+      client_id: 1287,
+      dp_code: "19000",
+      dp_name: "AAKASH CAPITAL LIMITED",
+      username: "mero-user",
+      password: "secret-password"
+    )
+    mero_share_account = connection.mero_share_accounts.create!(
+      boid: "1301090002224896",
+      name: "Personal DEMAT",
+      currency: "NPR"
+    )
+    AccountProvider.create!(account: investment, provider: mero_share_account)
+
+    get accounts_url
+
+    assert_response :success
+    assert_select "#mero-share-accounts"
+    assert_select "#mero-share-accounts a[href=?]", account_path(investment), text: investment.name
   end
 
   test "syncing unlinked account calls account sync_later" do

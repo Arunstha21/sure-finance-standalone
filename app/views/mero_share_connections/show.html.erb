@@ -16,6 +16,9 @@
         <p class="mt-1 text-sm text-secondary">
           <%= @mero_share_connection.dp_name %> (<%= @mero_share_connection.dp_code %>)
         </p>
+        <p class="mt-1 text-sm text-secondary">
+          If a holding is no longer in MeroShare, the next sync removes its imported copy in Sure.
+        </p>
       </div>
       <%= button_to "Sync now",
                     sync_mero_share_connection_path(@mero_share_connection),
