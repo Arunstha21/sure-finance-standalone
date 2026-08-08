@@ -1,4 +1,6 @@
 class Assistant::Responder
+  MAX_CONVERSATION_MESSAGES = 20
+
   def initialize(message:, instructions:, function_tool_caller:, llm:)
     @message = message
     @instructions = instructions
@@ -83,7 +85,8 @@ class Assistant::Responder
         previous_response_id: previous_response_id,
         session_id: chat_session_id,
         user_identifier: chat_user_identifier,
-        family: message.chat&.user&.family
+        family: message.chat&.user&.family,
+        conversation: conversation
       )
 
       unless response.success?
@@ -109,6 +112,17 @@ class Assistant::Responder
       return unless chat&.user_id
 
       ::Digest::SHA256.hexdigest(chat.user_id.to_s)
+    end
+
+    def conversation
+      return [] unless chat
+
+      chat.conversation_messages.ordered.last(MAX_CONVERSATION_MESSAGES).map do |conversation_message|
+        {
+          role: conversation_message.role,
+          content: conversation_message.content
+        }
+      end
     end
 
     def chat

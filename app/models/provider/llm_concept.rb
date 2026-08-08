@@ -43,7 +43,8 @@ module Provider::LlmConcept
     streamer: nil,
     previous_response_id: nil,
     session_id: nil,
-    user_identifier: nil
+    user_identifier: nil,
+    conversation: []
   )
     raise NotImplementedError, "Subclasses must implement #chat_response"
   end

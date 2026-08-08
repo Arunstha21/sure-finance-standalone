@@ -26,9 +26,14 @@ class Chat < ApplicationRecord
     end
 
     # Returns the default AI model to use for chats
-    # Priority: ENV variable > Setting > OpenAI default
+    # Prefer Google AI Studio for new chats when it is configured, then fall
+    # back to the existing OpenAI-compatible configuration.
     def default_model
-      ENV["OPENAI_MODEL"].presence || Setting.openai_model.presence || Provider::Openai::DEFAULT_MODEL
+      if Provider::GoogleAiStudio.configured?
+        Provider::GoogleAiStudio.effective_model
+      else
+        ENV["OPENAI_MODEL"].presence || Setting.openai_model.presence || Provider::Openai::DEFAULT_MODEL
+      end
     end
   end
 

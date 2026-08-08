@@ -36,7 +36,8 @@ class LlmUsage < ApplicationRecord
     },
     "google" => {
       "gemini-2.5-pro" => { prompt: 1.25, completion: 10.00 },
-      "gemini-2.5-flash" => { prompt: 0.3, completion: 2.50 }
+      "gemini-2.5-flash" => { prompt: 0.3, completion: 2.50 },
+      "gemini-3.5-flash-lite" => { prompt: 0.30, completion: 2.50 }
     }
   }.freeze
 
@@ -82,6 +83,8 @@ class LlmUsage < ApplicationRecord
   # Returns the provider name if found, or "openai" as default (for backward compatibility)
   def self.infer_provider(model)
     return "openai" if model.blank?
+
+    return "google" if model.start_with?("gemini-", "gemma-")
 
     # Check each provider to see if they have pricing for this model
     PRICING.each do |provider_name, provider_pricing|

@@ -19,21 +19,37 @@ Sure has **two separate AI systems** that operate independently. Understanding t
 
 The interactive chat where users ask questions about their finances. Routes through one of two backends:
 
-- **Builtin** (default): Uses the OpenAI-compatible provider configured via `OPENAI_ACCESS_TOKEN` / `OPENAI_URI_BASE` / `OPENAI_MODEL`. Calls Sure's function tools directly (get_accounts, get_transactions, etc.).
+- **Builtin** (default): Uses Google AI Studio when `GOOGLE_AI_STUDIO_API_KEY` (or the `GEMINI_API_KEY` alias) is configured, and otherwise falls back to the OpenAI-compatible provider configured via `OPENAI_ACCESS_TOKEN` / `OPENAI_URI_BASE` / `OPENAI_MODEL`. Calls Sure's function tools directly (get_accounts, get_transactions, etc.).
 - **External**: Delegates the entire conversation to a remote AI agent. The agent calls back to Sure via MCP to access financial data. Set `ASSISTANT_TYPE=external` as a global override, or configure each family's assistant type in Settings.
 
 ### 2. Auto-Categorization and Merchant Detection (background)
 
-Background jobs that classify transactions and detect merchants. These **always** use the OpenAI-compatible provider (`OPENAI_ACCESS_TOKEN`), regardless of what the chat assistant uses. They rely on structured function calling with JSON schemas, not conversational chat.
+Background jobs that classify transactions and detect merchants. These **currently** use the OpenAI-compatible provider (`OPENAI_ACCESS_TOKEN`), regardless of what the chat assistant uses. They rely on structured function calling with JSON schemas, not conversational chat.
 
 ### What this means in practice
 
 | Setting | Chat assistant | Auto-categorization |
 |---------|---------------|---------------------|
-| `ASSISTANT_TYPE=builtin` (default) | Uses OpenAI provider | Uses OpenAI provider |
+| `ASSISTANT_TYPE=builtin` (default) | Uses Google AI Studio when configured, otherwise OpenAI | Uses OpenAI provider |
 | `ASSISTANT_TYPE=external` | Uses external agent | Still uses OpenAI provider |
 
-If you use an external agent for chat, you still need `OPENAI_ACCESS_TOKEN` set for auto-categorization and merchant detection to work. The two systems are fully independent.
+If you use an external agent or Google AI Studio for chat, you still need `OPENAI_ACCESS_TOKEN` set for auto-categorization and merchant detection to work. The two systems are fully independent.
+
+## Quickstart: Google AI Studio
+
+Google AI Studio is the default native provider for new built-in chats when configured:
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Set the API key and choose a model:
+   ```bash
+   GOOGLE_AI_STUDIO_API_KEY=your-google-ai-studio-key
+   GOOGLE_AI_STUDIO_MODEL=gemini-3.5-flash-lite
+   ```
+   Use `gemma-4-31b-it` for Gemma 4 31B instead.
+3. Alternatively, enter the API key and model in **Self-Hosting → General Settings**.
+4. Restart both the `web` and `worker` services, then enable AI Chats in the UI.
+
+`GEMINI_API_KEY` is accepted as an environment-variable alias for `GOOGLE_AI_STUDIO_API_KEY`. The Google provider currently covers conversational chat; background auto-categorization, merchant detection, and other OpenAI-specific AI workflows continue to use the OpenAI-compatible provider.
 
 ## Quickstart: OpenAI Token
 
@@ -306,11 +322,10 @@ Similar requirements to categorization:
 For self-hosted deployments, you can configure AI settings through the web interface:
 
 1. Go to **Settings** → **Self-Hosting**
-2. Scroll to the **AI Provider** section
+2. Scroll to the **General Settings** section
 3. Configure:
-   - **OpenAI Access Token** - Your API key
-   - **OpenAI URI Base** - Custom endpoint (leave blank for OpenAI)
-   - **OpenAI Model** - Model name (required for custom endpoints)
+   - **Google AI Studio API Key**: Your Google AI Studio key
+   - **Chat model**: `gemini-3.5-flash-lite` or `gemma-4-31b-it`
 
 **Note:** Environment variables take precedence over UI settings. When an env var is set, the corresponding UI field is disabled.
 
@@ -573,7 +588,7 @@ end
 
 #### `Assistant::Builtin`
 
-The default implementation that uses the configured OpenAI-compatible LLM provider. Located in `app/models/assistant/builtin.rb`.
+The default implementation that uses the configured Google AI Studio or OpenAI-compatible LLM provider. Located in `app/models/assistant/builtin.rb`.
 
 **Features:**
 - Uses `Assistant::Provided` for LLM provider selection
@@ -1037,10 +1052,11 @@ ollama pull model-name  # Install a model
 **Symptom:** "Provider not found" or similar error
 
 **Fix:**
-1. Check `OPENAI_ACCESS_TOKEN` is set
-2. For custom providers, verify `OPENAI_URI_BASE` and `OPENAI_MODEL`
-3. Restart Sure after changing environment variables
-4. Check logs for specific error messages
+1. Check `GOOGLE_AI_STUDIO_API_KEY` (or `GEMINI_API_KEY`) is set, or use `OPENAI_ACCESS_TOKEN`
+2. For Google AI Studio, verify `GOOGLE_AI_STUDIO_MODEL` is `gemini-3.5-flash-lite` or `gemma-4-31b-it`
+3. For custom OpenAI-compatible providers, verify `OPENAI_URI_BASE` and `OPENAI_MODEL`
+4. Restart Sure after changing environment variables
+5. Check logs for specific error messages
 
 ### "Failed to generate response" with External Assistant
 

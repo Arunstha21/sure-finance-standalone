@@ -80,7 +80,7 @@ class Assistant::Builtin < Assistant::Base
       available_providers = registry.providers
       if available_providers.empty?
         "No LLM provider configured that supports model '#{requested_model}'. " \
-          "Please configure an LLM provider (e.g., OpenAI) in settings."
+          "Please configure an LLM provider (e.g., OpenAI) in settings. Google AI Studio is also supported."
       else
         provider_details = available_providers.map do |provider|
           "  - #{provider.provider_name}: #{provider.supported_models_description}"

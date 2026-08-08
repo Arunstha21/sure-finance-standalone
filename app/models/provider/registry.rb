@@ -78,6 +78,20 @@ class Provider::Registry
         Provider::Openai.new(access_token, uri_base: uri_base, model: model)
       end
 
+      def google_ai_studio
+        api_key = Provider::GoogleAiStudio.api_key
+
+        return nil unless api_key.present?
+
+        model = ENV["GOOGLE_AI_STUDIO_MODEL"].presence || Setting.google_ai_studio_model
+        Setting.validate_google_ai_studio_config!(model: model)
+
+        Provider::GoogleAiStudio.new(api_key, model: model)
+      rescue Setting::ValidationError => error
+        Rails.logger.error("Invalid Google AI Studio provider configuration: #{error.message}")
+        nil
+      end
+
       def yahoo_finance
         Provider::YahooFinance.new
       end
@@ -147,7 +161,7 @@ class Provider::Registry
       when :securities
         %i[twelve_data yahoo_finance tiingo eodhd alpha_vantage mfapi binance_public]
       when :llm
-        %i[openai]
+        %i[google_ai_studio openai]
       else
         %i[plaid_us plaid_eu github openai]
       end

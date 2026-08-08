@@ -6,6 +6,8 @@ class Setting < RailsSettings::Base
 
   # Third-party API keys
   field :twelve_data_api_key, type: :string, default: ENV["TWELVE_DATA_API_KEY"]
+  field :google_ai_studio_api_key, type: :string, default: ENV["GOOGLE_AI_STUDIO_API_KEY"].presence || ENV["GEMINI_API_KEY"]
+  field :google_ai_studio_model, type: :string, default: ENV["GOOGLE_AI_STUDIO_MODEL"].presence || "gemini-3.5-flash-lite"
   field :openai_access_token, type: :string, default: ENV["OPENAI_ACCESS_TOKEN"]
   field :openai_uri_base, type: :string, default: ENV["OPENAI_URI_BASE"]
   field :openai_model, type: :string, default: ENV["OPENAI_MODEL"]
@@ -61,6 +63,7 @@ class Setting < RailsSettings::Base
       tiingo_api_key
       eodhd_api_key
       alpha_vantage_api_key
+      google_ai_studio_api_key
       openai_access_token
       external_assistant_token
     ].freeze
@@ -165,6 +168,8 @@ class Setting < RailsSettings::Base
   class << self
     alias_method :raw_onboarding_state, :onboarding_state
     alias_method :raw_onboarding_state=, :onboarding_state=
+    alias_method :raw_google_ai_studio_model, :google_ai_studio_model
+    alias_method :raw_google_ai_studio_model=, :google_ai_studio_model=
     alias_method :raw_openai_model, :openai_model
     alias_method :raw_openai_model=, :openai_model=
 
@@ -187,6 +192,18 @@ class Setting < RailsSettings::Base
 
       if old_value != value && old_value.present?
         Rails.logger.info("OpenAI model changed from #{old_value} to #{value}, clearing AI cache for all families")
+        Family.find_each do |family|
+          ClearAiCacheJob.perform_later(family)
+        end
+      end
+    end
+
+    def google_ai_studio_model=(value)
+      old_value = raw_google_ai_studio_model
+      self.raw_google_ai_studio_model = value
+
+      if old_value != value && old_value.present?
+        Rails.logger.info("Google AI Studio model changed from #{old_value} to #{value}, clearing AI cache for all families")
         Family.find_each do |family|
           ClearAiCacheJob.perform_later(family)
         end
@@ -270,5 +287,13 @@ class Setting < RailsSettings::Base
     if uri_base_value.present? && model_value.blank?
       raise ValidationError, "OpenAI model is required when custom URI base is configured"
     end
+  end
+
+  def self.validate_google_ai_studio_config!(model: nil)
+    model_value = model.nil? ? google_ai_studio_model : model
+
+    return if model_value.blank? || Provider::GoogleAiStudio::SUPPORTED_MODELS.include?(model_value.to_s)
+
+    raise ValidationError, "Google AI Studio model must be one of: #{Provider::GoogleAiStudio::SUPPORTED_MODELS.join(', ')}"
   end
 end

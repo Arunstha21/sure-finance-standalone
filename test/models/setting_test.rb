@@ -5,6 +5,7 @@ class SettingTest < ActiveSupport::TestCase
     # Clear settings before each test
     Setting.openai_uri_base = nil
     Setting.openai_model = nil
+    Setting.google_ai_studio_model = nil
   end
 
   teardown do
@@ -16,6 +17,21 @@ class SettingTest < ActiveSupport::TestCase
     assert_nothing_raised do
       Setting.validate_openai_config!(uri_base: "https://api.example.com", model: "gpt-4")
     end
+  end
+
+  test "validate_google_ai_studio_config! accepts supported models" do
+    assert_nothing_raised do
+      Setting.validate_google_ai_studio_config!(model: "gemini-3.5-flash-lite")
+      Setting.validate_google_ai_studio_config!(model: "gemma-4-31b-it")
+    end
+  end
+
+  test "validate_google_ai_studio_config! rejects unsupported models" do
+    error = assert_raises(Setting::ValidationError) do
+      Setting.validate_google_ai_studio_config!(model: "gpt-4.1")
+    end
+
+    assert_match(/Google AI Studio model must be one of/, error.message)
   end
 
   test "validate_openai_config! passes when neither uri base nor model are set" do

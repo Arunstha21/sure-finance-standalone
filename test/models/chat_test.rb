@@ -4,6 +4,7 @@ class ChatTest < ActiveSupport::TestCase
   setup do
     @user = users(:family_admin)
     @assistant = mock
+    Setting.stubs(:google_ai_studio_api_key).returns(nil)
   end
 
   test "user sees all messages in debug mode" do
@@ -58,6 +59,17 @@ class ChatTest < ActiveSupport::TestCase
       chat = @user.chats.start!(prompt, model: "")
 
       assert_equal "custom-model", chat.messages.first.ai_model
+    end
+  end
+
+  test "uses the configured Google AI Studio model for new chats" do
+    Setting.stubs(:google_ai_studio_api_key).returns("test-google-key")
+    Setting.stubs(:google_ai_studio_model).returns("gemma-4-31b-it")
+
+    with_env_overrides GOOGLE_AI_STUDIO_API_KEY: nil, GEMINI_API_KEY: nil, GOOGLE_AI_STUDIO_MODEL: nil do
+      chat = @user.chats.start!("Test prompt", model: nil)
+
+      assert_equal "gemma-4-31b-it", chat.messages.first.ai_model
     end
   end
 end

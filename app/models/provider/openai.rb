@@ -211,7 +211,8 @@ class Provider::Openai < Provider
     previous_response_id: nil,
     session_id: nil,
     user_identifier: nil,
-    family: nil
+    family: nil,
+    conversation: []
   )
     if custom_provider?
       generic_chat_response(

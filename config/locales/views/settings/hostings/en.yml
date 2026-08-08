@@ -85,6 +85,16 @@ en:
         title: Brand Fetch Settings
         high_res_label: Enable high-resolution logos
         high_res_description: When enabled, logos will be retrieved at 120x120 resolution instead of 40x40. This provides sharper images on high-DPI displays.
+      google_ai_studio_settings:
+        title: Google AI Studio
+        description: Enter a Google AI Studio API key to enable built-in AI chats. Choose Gemini 3.5 Flash-Lite for fast, low-cost responses or Gemma 4 31B for stronger reasoning.
+        env_configured_message: Successfully configured through GOOGLE_AI_STUDIO_API_KEY or GEMINI_API_KEY environment variables.
+        api_key_label: API Key
+        api_key_placeholder: Enter your Google AI Studio API key here
+        model_label: Chat model
+        gemini_model: Gemini 3.5 Flash-Lite
+        gemma_model: Gemma 4 31B
+        model_help: Google AI Studio uses the native Gemini API. The selected model applies to new AI chats.
       openai_settings:
         description: Enter the access token and optionally configure a custom OpenAI-compatible provider
         env_configured_message: Successfully configured through environment variables.

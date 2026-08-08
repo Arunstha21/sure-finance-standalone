@@ -74,6 +74,22 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "can update Google AI Studio chat settings when self hosting is enabled" do
+    with_self_hosting do
+      patch settings_hosting_url, params: { setting: {
+        google_ai_studio_api_key: "google-key",
+        google_ai_studio_model: "gemma-4-31b-it"
+      } }
+
+      assert_redirected_to settings_hosting_url
+      assert_equal "google-key", Setting.google_ai_studio_api_key
+      assert_equal "gemma-4-31b-it", Setting.google_ai_studio_model
+    end
+  ensure
+    Setting.google_ai_studio_api_key = nil
+    Setting.google_ai_studio_model = nil
+  end
+
   test "can update openai uri base and model together when self hosting is enabled" do
     with_self_hosting do
       patch settings_hosting_url, params: { setting: { openai_uri_base: "https://api.example.com/v1", openai_model: "gpt-4" } }
