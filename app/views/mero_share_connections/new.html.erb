@@ -4,15 +4,30 @@
   <div>
     <h1 class="text-xl font-semibold text-primary">Connect MeroShare</h1>
     <p class="mt-2 text-sm text-secondary">
-      Create a one-time pairing code for the read-only Sure MeroShare Connect browser extension.
-      You will continue to sign in directly on MeroShare.
+      Select your Depository Participant and sign in to import your DEMAT portfolio and WACC cost basis.
+      You can connect multiple MeroShare logins; each account is stored and synced independently.
     </p>
   </div>
 
   <div class="rounded-lg border border-primary p-4 text-sm text-secondary space-y-2">
-    <p class="font-medium text-primary">What Sure never receives</p>
-    <p>Your MeroShare password, login session, CRN, and Transaction PIN. This beta only imports the portfolio and WACC values you explicitly capture.</p>
+    <p class="font-medium text-primary">Read-only access</p>
+    <p>
+      Sure sends these credentials only to CDSC's MeroShare service to read your profile, portfolio, and WACC report.
+      The short-lived authorization token is never saved. Sure does not request your CRN or Transaction PIN and cannot submit IPO applications or trades.
+    </p>
   </div>
+
+  <% if @capital_error.present? %>
+    <div class="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
+      <%= @capital_error %>
+    </div>
+  <% end %>
+
+  <% unless @credentials_encryption_ready %>
+    <div class="rounded-lg bg-warning/10 border border-warning/20 p-3 text-sm text-secondary">
+      Active Record encryption keys must be configured before Sure can save MeroShare credentials.
+    </div>
+  <% end %>
 
   <%= form_with model: @mero_share_connection, class: "space-y-4" do |form| %>
     <% if @mero_share_connection.errors.any? %>
@@ -22,16 +37,41 @@
     <% end %>
 
     <div class="space-y-2">
-      <%= form.label :name, "Connection name", class: "text-sm font-medium text-primary" %>
-      <%= form.text_field :name,
+      <%= form.label :client_id, "Depository Participant (DP)", class: "text-sm font-medium text-primary" %>
+      <%= form.select :client_id,
+                      options_for_select(
+                        @capitals.map { |capital| [ "#{capital.fetch("name")} (#{capital.fetch("code")})", capital.fetch("id") ] },
+                        @mero_share_connection.client_id
+                      ),
+                      { include_blank: "Select your DP" },
+                      class: "w-full rounded-md border border-primary bg-container px-3 py-2 text-primary",
+                      disabled: @capitals.empty? || !@credentials_encryption_ready %>
+      <p class="text-xs text-secondary">The numeric DP ID is sent to CDSC as <code>clientId</code> during authorization.</p>
+    </div>
+
+    <div class="space-y-2">
+      <%= form.label :username, "MeroShare username", class: "text-sm font-medium text-primary" %>
+      <%= form.text_field :username,
                           class: "w-full rounded-md border border-primary bg-container px-3 py-2 text-primary",
                           maxlength: 100,
-                          autocomplete: "off" %>
-      <p class="text-xs text-secondary">Use a name that helps your family identify this browser connection.</p>
+                          autocomplete: "username",
+                          autocapitalize: "none",
+                          spellcheck: false %>
+    </div>
+
+    <div class="space-y-2">
+      <%= form.label :password, "MeroShare password", class: "text-sm font-medium text-primary" %>
+      <%= form.password_field :password,
+                              class: "w-full rounded-md border border-primary bg-container px-3 py-2 text-primary",
+                              maxlength: 255,
+                              autocomplete: "current-password" %>
+      <p class="text-xs text-secondary">Saved with the same encrypted credential mechanism used by Sure's other sync providers when Active Record encryption is configured.</p>
     </div>
 
     <div class="flex gap-3">
-      <%= form.submit "Create pairing code", class: "btn btn--primary" %>
+      <%= form.submit "Connect and import",
+                      class: "btn btn--primary",
+                      disabled: @capitals.empty? || !@credentials_encryption_ready %>
       <%= link_to "Cancel", settings_providers_path, class: "btn btn--outline" %>
     </div>
   <% end %>

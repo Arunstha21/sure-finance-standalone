@@ -9,26 +9,26 @@
     <%= link_to "Back to providers", settings_providers_path, class: "btn btn--outline" %>
   </div>
 
-  <% if @pairing_code.present? %>
-    <div class="rounded-lg border border-success/30 bg-success/10 p-5 space-y-3">
+  <% if @mero_share_connection.direct_configured? %>
+    <div class="rounded-lg border border-success/30 bg-success/10 p-4 space-y-3">
       <div>
-        <h2 class="font-medium text-primary">Pair the browser extension now</h2>
-        <p class="mt-1 text-sm text-secondary">This code expires in 15 minutes and is shown only on this page.</p>
+        <p class="font-medium text-primary">Connected to CDSC MeroShare</p>
+        <p class="mt-1 text-sm text-secondary">
+          <%= @mero_share_connection.dp_name %> (<%= @mero_share_connection.dp_code %>)
+        </p>
       </div>
-      <code class="block rounded bg-container px-3 py-3 break-all text-base font-semibold text-primary select-all"><%= @pairing_code %></code>
-      <ol class="list-decimal ml-5 space-y-1 text-sm text-secondary">
-        <li>Open the Sure MeroShare Connect extension.</li>
-        <li>Enter this Sure server URL and paste the pairing code.</li>
-        <li>Sign in to MeroShare yourself, capture the Portfolio and My WACC pages, then sync.</li>
-      </ol>
+      <%= button_to "Sync now",
+                    sync_mero_share_connection_path(@mero_share_connection),
+                    method: :post,
+                    class: "btn btn--primary" %>
     </div>
   <% elsif @mero_share_connection.paired? %>
     <div class="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-secondary">
-      This browser connection is paired. Use the extension to capture and sync each DEMAT portfolio when you choose.
+      This legacy browser-extension connection is paired. Existing extension imports remain accepted.
     </div>
   <% else %>
     <div class="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-secondary">
-      The pairing code is no longer available. Create a new MeroShare connection to pair another browser.
+      This connection has no active direct credentials or browser-extension token.
     </div>
   <% end %>
 
@@ -54,11 +54,13 @@
   <% end %>
 
   <div class="border-t border-primary pt-5">
-    <p class="text-sm text-secondary mb-3">Removing the connection revokes the extension token. It does not delete the Sure accounts or history already imported.</p>
+    <p class="text-sm text-secondary mb-3">
+      Removing the connection deletes its saved MeroShare credentials and revokes any legacy extension token. Imported Sure accounts and history are kept.
+    </p>
     <%= button_to "Remove connection",
                   mero_share_connection_path(@mero_share_connection),
                   method: :delete,
                   class: "btn btn--outline text-destructive",
-                  form: { data: { turbo_confirm: "Remove this MeroShare connection? Future extension imports will stop." } } %>
+                  form: { data: { turbo_confirm: "Remove this MeroShare connection and its saved credentials?" } } %>
   </div>
 </div>

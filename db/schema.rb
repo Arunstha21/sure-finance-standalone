@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_08_08_110000) do
+ActiveRecord::Schema[7.2].define(version: 2026_08_08_144000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -984,7 +984,13 @@ ActiveRecord::Schema[7.2].define(version: 2026_08_08_110000) do
     t.datetime "revoked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "client_id"
+    t.string "dp_code"
+    t.string "dp_name"
+    t.text "username"
+    t.text "password"
     t.index ["access_token_digest"], name: "idx_mero_share_connections_access_token", unique: true, where: "(access_token_digest IS NOT NULL)"
+    t.index ["family_id", "client_id", "username"], name: "idx_mero_share_connections_direct_identity", unique: true, where: "((client_id IS NOT NULL) AND (username IS NOT NULL))"
     t.index ["family_id"], name: "index_mero_share_connections_on_family_id"
     t.index ["pairing_code_digest"], name: "idx_mero_share_connections_pairing_code", unique: true, where: "(pairing_code_digest IS NOT NULL)"
     t.index ["user_id"], name: "index_mero_share_connections_on_user_id"

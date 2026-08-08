@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# Imports an explicitly captured MeroShare portfolio into Sure. It intentionally
-# has no MeroShare HTTP client: authentication and page access remain in the
-# user's browser, and this service accepts only the already-visible snapshot.
+# Validates and imports a normalized MeroShare portfolio snapshot into Sure.
+# Network access stays in MeroShare::Client so extension imports and direct CDSC
+# imports pass through the same validation and account-mapping boundary.
 class MeroShareAccount::Importer
   class InvalidSnapshot < StandardError; end
 

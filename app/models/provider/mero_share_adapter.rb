@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Adapter metadata for user-captured MeroShare portfolios. It deliberately does
-# not include Provider::Syncable: Sure never signs into or calls MeroShare.
+# Adapter metadata for MeroShare portfolios. Direct CDSC refreshes happen at the
+# connection level, while this adapter owns each imported account's holdings.
 class Provider::MeroShareAdapter < Provider::Base
   include Provider::InstitutionMetadata
 

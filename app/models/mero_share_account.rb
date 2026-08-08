@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-# One DEMAT/BOID portfolio captured by a MeroShareConnection.
+# One DEMAT/BOID portfolio imported through a MeroShareConnection.
 class MeroShareAccount < ApplicationRecord
   include Encryptable
 
-  # Raw snapshots contain only captured portfolio/WACC rows. Encrypt them when
+  # Raw snapshots contain only normalized portfolio/WACC rows. Encrypt them when
   # the instance has Active Record encryption configured, just like other
   # provider payloads.
   encrypts :raw_payload if encryption_ready?
@@ -36,9 +36,8 @@ class MeroShareAccount < ApplicationRecord
     "DEMAT •••• #{boid.last(4)}"
   end
 
-  # This is deliberately not a network sync. MeroShare data is supplied by the
-  # user-controlled companion extension, so the provider link only establishes
-  # ownership of holdings imported into Sure.
+  # Network sync happens at the parent connection. This provider link establishes
+  # ownership of holdings imported into the linked Sure investment account.
   def ensure_account_provider!(sure_account = current_account)
     return nil unless sure_account
 

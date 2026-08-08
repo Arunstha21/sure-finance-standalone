@@ -400,7 +400,9 @@ Rails.application.routes.draw do
 
   resources :securities, only: :index
 
-  resources :mero_share_connections, only: %i[new create show destroy]
+  resources :mero_share_connections, only: %i[new create show destroy] do
+    post :sync, on: :member
+  end
 
   resources :invite_codes, only: %i[index create destroy]
 
