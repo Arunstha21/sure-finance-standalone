@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_04_10_114435) do
+ActiveRecord::Schema[7.2].define(version: 2026_08_08_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -957,6 +957,39 @@ ActiveRecord::Schema[7.2].define(version: 2026_04_10_114435) do
     t.index ["status"], name: "index_mercury_items_on_status"
   end
 
+  create_table "mero_share_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "mero_share_connection_id", null: false
+    t.string "boid", null: false
+    t.string "name", null: false
+    t.string "currency", default: "NPR", null: false
+    t.decimal "current_balance", precision: 19, scale: 4
+    t.jsonb "raw_payload", default: {}
+    t.datetime "last_imported_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["mero_share_connection_id", "boid"], name: "idx_mero_share_accounts_connection_boid", unique: true
+    t.index ["mero_share_connection_id"], name: "index_mero_share_accounts_on_mero_share_connection_id"
+  end
+
+  create_table "mero_share_connections", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.uuid "user_id", null: false
+    t.string "name", null: false
+    t.string "pairing_code_digest"
+    t.datetime "pairing_code_expires_at"
+    t.string "access_token_digest"
+    t.string "extension_name"
+    t.datetime "paired_at"
+    t.datetime "last_imported_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["access_token_digest"], name: "idx_mero_share_connections_access_token", unique: true, where: "(access_token_digest IS NOT NULL)"
+    t.index ["family_id"], name: "index_mero_share_connections_on_family_id"
+    t.index ["pairing_code_digest"], name: "idx_mero_share_connections_pairing_code", unique: true, where: "(pairing_code_digest IS NOT NULL)"
+    t.index ["user_id"], name: "index_mero_share_connections_on_user_id"
+  end
+
   create_table "messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "chat_id", null: false
     t.string "type", null: false
@@ -1621,6 +1654,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_04_10_114435) do
   add_foreign_key "merchants", "families"
   add_foreign_key "mercury_accounts", "mercury_items"
   add_foreign_key "mercury_items", "families"
+  add_foreign_key "mero_share_accounts", "mero_share_connections"
+  add_foreign_key "mero_share_connections", "families"
+  add_foreign_key "mero_share_connections", "users"
   add_foreign_key "messages", "chats"
   add_foreign_key "mobile_devices", "users"
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"

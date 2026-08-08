@@ -84,5 +84,11 @@
         <%= render "settings/providers/indexa_capital_panel" %>
       </turbo-frame>
     <% end %>
+
+    <%= settings_section title: "MeroShare (Nepal, beta)", collapsible: true, open: false do %>
+      <turbo-frame id="mero-share-providers-panel">
+        <%= render "settings/providers/mero_share_panel" %>
+      </turbo-frame>
+    <% end %>
   <% end %>
 </div>

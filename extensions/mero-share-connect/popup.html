@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sure MeroShare Connect</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <h1>Sure MeroShare Connect</h1>
+      <p class="muted">Read-only, user-triggered portfolio and WACC import.</p>
+
+      <section id="setup-section">
+        <h2>Pair with Sure</h2>
+        <label>
+          Sure server URL
+          <input id="sure-url" type="url" placeholder="http://localhost:3000" autocomplete="url">
+        </label>
+        <label>
+          One-time pairing code
+          <input id="pairing-code" type="text" placeholder="MS-…" autocomplete="off">
+        </label>
+        <button id="pair-button" type="button">Pair extension</button>
+      </section>
+
+      <section id="capture-section" hidden>
+        <div class="connection-row">
+          <div>
+            <h2 id="connection-name">Paired with Sure</h2>
+            <p class="muted">MeroShare login details stay in this browser.</p>
+          </div>
+          <button id="disconnect-button" class="secondary" type="button">Disconnect</button>
+        </div>
+
+        <label>
+          16-digit BOID / DEMAT account
+          <input id="boid" type="text" inputmode="numeric" maxlength="19" placeholder="1301…" autocomplete="off">
+        </label>
+        <label>
+          Account label
+          <input id="account-name" type="text" placeholder="Personal DEMAT" autocomplete="off">
+        </label>
+
+        <div class="actions">
+          <button id="capture-button" type="button">Capture current MeroShare page</button>
+          <button id="sync-button" class="secondary" type="button">Sync captured accounts</button>
+        </div>
+        <label class="checkbox">
+          <input id="complete-capture" type="checkbox">
+          This Portfolio capture includes every holding row (allow Sure to remove positions no longer shown).
+        </label>
+        <p id="capture-summary" class="muted">Open Portfolio or My WACC in MeroShare, then capture each page.</p>
+        <div id="accounts-list" class="accounts-list"></div>
+      </section>
+
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

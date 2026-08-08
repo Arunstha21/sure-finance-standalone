@@ -400,6 +400,8 @@ Rails.application.routes.draw do
 
   resources :securities, only: :index
 
+  resources :mero_share_connections, only: %i[new create show destroy]
+
   resources :invite_codes, only: %i[index create destroy]
 
   resources :invitations, only: [ :new, :create, :destroy ] do
@@ -432,6 +434,11 @@ Rails.application.routes.draw do
       resource :usage, only: [ :show ], controller: :usage
       resource :balance_sheet, only: [ :show ], controller: :balance_sheet
       post :sync, to: "sync#create"
+
+      post "mero_share/pair", to: "mero_share_imports#pair"
+      match "mero_share/pair", to: "mero_share_imports#pair", via: :options
+      post "mero_share/imports", to: "mero_share_imports#import"
+      match "mero_share/imports", to: "mero_share_imports#import", via: :options
 
       resources :chats, only: [ :index, :show, :create, :update, :destroy ] do
         resources :messages, only: [ :create ] do

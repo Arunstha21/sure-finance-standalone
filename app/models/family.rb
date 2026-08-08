@@ -28,6 +28,7 @@ class Family < ApplicationRecord
 
   has_many :imports, dependent: :destroy
   has_many :family_exports, dependent: :destroy
+  has_many :mero_share_connections, dependent: :destroy
 
   has_many :entries, through: :accounts
   has_many :transactions, through: :accounts

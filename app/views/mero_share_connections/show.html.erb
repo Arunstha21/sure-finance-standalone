@@ -1,0 +1,64 @@
+<%= content_for :page_title, "MeroShare connection" %>
+
+<div class="max-w-2xl space-y-6">
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-semibold text-primary"><%= @mero_share_connection.masked_name %></h1>
+      <p class="mt-1 text-sm text-secondary">Read-only MeroShare portfolio import</p>
+    </div>
+    <%= link_to "Back to providers", settings_providers_path, class: "btn btn--outline" %>
+  </div>
+
+  <% if @pairing_code.present? %>
+    <div class="rounded-lg border border-success/30 bg-success/10 p-5 space-y-3">
+      <div>
+        <h2 class="font-medium text-primary">Pair the browser extension now</h2>
+        <p class="mt-1 text-sm text-secondary">This code expires in 15 minutes and is shown only on this page.</p>
+      </div>
+      <code class="block rounded bg-container px-3 py-3 break-all text-base font-semibold text-primary select-all"><%= @pairing_code %></code>
+      <ol class="list-decimal ml-5 space-y-1 text-sm text-secondary">
+        <li>Open the Sure MeroShare Connect extension.</li>
+        <li>Enter this Sure server URL and paste the pairing code.</li>
+        <li>Sign in to MeroShare yourself, capture the Portfolio and My WACC pages, then sync.</li>
+      </ol>
+    </div>
+  <% elsif @mero_share_connection.paired? %>
+    <div class="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-secondary">
+      This browser connection is paired. Use the extension to capture and sync each DEMAT portfolio when you choose.
+    </div>
+  <% else %>
+    <div class="rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-secondary">
+      The pairing code is no longer available. Create a new MeroShare connection to pair another browser.
+    </div>
+  <% end %>
+
+  <% if @mero_share_connection.mero_share_accounts.any? %>
+    <div class="space-y-3">
+      <h2 class="font-medium text-primary">Imported DEMAT accounts</h2>
+      <% @mero_share_connection.mero_share_accounts.ordered.each do |account| %>
+        <div class="rounded-lg border border-primary p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-medium text-primary"><%= account.name %></p>
+            <p class="text-sm text-secondary"><%= account.masked_boid %> · NPR</p>
+          </div>
+          <p class="text-xs text-secondary text-right">
+            <% if account.last_imported_at %>
+              Updated <%= time_ago_in_words(account.last_imported_at) %> ago
+            <% else %>
+              Not imported yet
+            <% end %>
+          </p>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="border-t border-primary pt-5">
+    <p class="text-sm text-secondary mb-3">Removing the connection revokes the extension token. It does not delete the Sure accounts or history already imported.</p>
+    <%= button_to "Remove connection",
+                  mero_share_connection_path(@mero_share_connection),
+                  method: :delete,
+                  class: "btn btn--outline text-destructive",
+                  form: { data: { turbo_confirm: "Remove this MeroShare connection? Future extension imports will stop." } } %>
+  </div>
+</div>

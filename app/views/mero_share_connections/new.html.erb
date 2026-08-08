@@ -1,0 +1,38 @@
+<%= content_for :page_title, "Connect MeroShare" %>
+
+<div class="max-w-2xl space-y-6">
+  <div>
+    <h1 class="text-xl font-semibold text-primary">Connect MeroShare</h1>
+    <p class="mt-2 text-sm text-secondary">
+      Create a one-time pairing code for the read-only Sure MeroShare Connect browser extension.
+      You will continue to sign in directly on MeroShare.
+    </p>
+  </div>
+
+  <div class="rounded-lg border border-primary p-4 text-sm text-secondary space-y-2">
+    <p class="font-medium text-primary">What Sure never receives</p>
+    <p>Your MeroShare password, login session, CRN, and Transaction PIN. This beta only imports the portfolio and WACC values you explicitly capture.</p>
+  </div>
+
+  <%= form_with model: @mero_share_connection, class: "space-y-4" do |form| %>
+    <% if @mero_share_connection.errors.any? %>
+      <div class="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
+        <%= @mero_share_connection.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <div class="space-y-2">
+      <%= form.label :name, "Connection name", class: "text-sm font-medium text-primary" %>
+      <%= form.text_field :name,
+                          class: "w-full rounded-md border border-primary bg-container px-3 py-2 text-primary",
+                          maxlength: 100,
+                          autocomplete: "off" %>
+      <p class="text-xs text-secondary">Use a name that helps your family identify this browser connection.</p>
+    </div>
+
+    <div class="flex gap-3">
+      <%= form.submit "Create pairing code", class: "btn btn--primary" %>
+      <%= link_to "Cancel", settings_providers_path, class: "btn btn--outline" %>
+    </div>
+  <% end %>
+</div>

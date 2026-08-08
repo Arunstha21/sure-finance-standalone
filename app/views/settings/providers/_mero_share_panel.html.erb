@@ -1,0 +1,34 @@
+<div id="mero-share-providers-panel" class="space-y-4">
+  <p class="text-sm text-secondary">
+    Read-only Nepal portfolio import through the Sure MeroShare Connect browser extension. It captures the Portfolio and My WACC tables only when you ask it to; Sure never receives MeroShare credentials, sessions, CRNs, or Transaction PINs.
+  </p>
+
+  <% if @mero_share_connections.any? %>
+    <div class="space-y-3">
+      <% @mero_share_connections.each do |connection| %>
+        <div class="rounded-lg border border-primary p-4 flex items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full <%= connection.paired? ? "bg-success" : "bg-warning" %>"></span>
+              <p class="font-medium text-primary"><%= connection.masked_name %></p>
+            </div>
+            <p class="mt-1 text-sm text-secondary">
+              <%= pluralize(connection.mero_share_accounts.size, "DEMAT account") %>
+              <% if connection.last_imported_at %>
+                · last sync <%= time_ago_in_words(connection.last_imported_at) %> ago
+              <% end %>
+            </p>
+          </div>
+          <%= link_to "Manage", mero_share_connection_path(connection), class: "btn btn--outline" %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="flex items-center gap-2 text-sm text-secondary">
+      <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+      No MeroShare browser connection has been paired yet.
+    </div>
+  <% end %>
+
+  <%= link_to "Create pairing code", new_mero_share_connection_path, class: "btn btn--primary" %>
+</div>

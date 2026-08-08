@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Sure MeroShare Connect (Development)",
+  "version": "0.1.0",
+  "description": "Read-only, user-triggered MeroShare portfolio and WACC import for Sure.",
+  "permissions": ["activeTab", "storage", "tabs"],
+  "host_permissions": ["https://meroshare.cdsc.com.np/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://meroshare.cdsc.com.np/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*"
+  }
+}
