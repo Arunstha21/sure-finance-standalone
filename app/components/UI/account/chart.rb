@@ -43,6 +43,8 @@ class UI::Account::Chart < ApplicationComponent
       "Debt balance"
     when "Loan"
       "Remaining principal balance"
+    when "LoanReceivable"
+      "Outstanding principal"
     else
       "Balance"
     end

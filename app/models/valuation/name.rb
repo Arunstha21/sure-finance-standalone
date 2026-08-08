@@ -22,7 +22,7 @@ class Valuation::Name
       case accountable_type
       when "Property", "Vehicle"
         "Original purchase price"
-      when "Loan"
+      when "Loan", "LoanReceivable"
         "Original principal"
       when "Investment", "Crypto", "OtherAsset"
         "Opening account value"
@@ -37,6 +37,8 @@ class Valuation::Name
         "Current market value"
       when "Loan"
         "Current loan balance"
+      when "LoanReceivable"
+        "Current outstanding principal"
       when "Investment", "Crypto", "OtherAsset"
         "Current account value"
       else
@@ -48,7 +50,7 @@ class Valuation::Name
       case accountable_type
       when "Property", "Investment", "Vehicle", "Crypto", "OtherAsset"
         "Manual value update"
-      when "Loan"
+      when "Loan", "LoanReceivable"
         "Manual principal update"
       else
         "Manual balance update"

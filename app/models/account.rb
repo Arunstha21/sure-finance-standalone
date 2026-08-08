@@ -404,13 +404,17 @@ class Account < ApplicationRecord
     case accountable_type
     when "Depository", "CreditCard"
       :cash
-    when "Property", "Vehicle", "OtherAsset", "Loan", "OtherLiability"
+    when "Property", "Vehicle", "OtherAsset", "LoanReceivable", "Loan", "OtherLiability"
       :non_cash
     when "Investment", "Crypto"
       :investment
     else
       raise "Unknown account type: #{accountable_type}"
     end
+  end
+
+  def transaction_driven_non_cash_balance?
+    balance_type == :non_cash && accountable.transaction_driven_balance?
   end
 
   def owned_by?(user)

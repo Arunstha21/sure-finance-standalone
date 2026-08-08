@@ -28,6 +28,10 @@ class Loan < ApplicationRecord
     Money.new(account.first_valuation_amount, account.currency)
   end
 
+  def transaction_driven_balance?
+    true
+  end
+
   class << self
     def color
       "#D444F1"

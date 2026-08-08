@@ -117,6 +117,18 @@ class TransferTest < ActiveSupport::TestCase
     assert_equal "loan_payment", Transfer.kind_for_account(accounts(:loan))
   end
 
+  test "kind_for_account returns funds_movement for loan receivable accounts" do
+    account = families(:dylan_family).accounts.create!(
+      owner: users(:family_admin),
+      name: "Loan to Kanchu",
+      balance: 1000,
+      currency: "USD",
+      accountable: LoanReceivable.new
+    )
+
+    assert_equal "funds_movement", Transfer.kind_for_account(account)
+  end
+
   test "kind_for_account returns cc_payment for credit card accounts" do
     assert_equal "cc_payment", Transfer.kind_for_account(accounts(:credit_card))
   end

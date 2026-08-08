@@ -14,7 +14,7 @@ class UI::Account::BalanceReconciliation < ApplicationComponent
       credit_card_items
     when "Investment"
       investment_items
-    when "Loan"
+    when "Loan", "LoanReceivable"
       loan_items
     when "Property", "Vehicle"
       asset_items
@@ -82,9 +82,11 @@ class UI::Account::BalanceReconciliation < ApplicationComponent
     end
 
     def loan_items
+      receivable = account.loan_receivable?
+
       items = [
         { label: "Start principal", value: balance.start_balance_money, tooltip: "The principal balance at the beginning of this day", style: :start },
-        { label: "Net principal change", value: net_non_cash_flow, tooltip: "Principal payments and new borrowing during the day", style: :flow }
+        { label: "Net principal change", value: net_non_cash_flow, tooltip: receivable ? "Money lent and principal repayments during the day" : "Principal payments and new borrowing during the day", style: :flow }
       ]
 
       if has_adjustments?
@@ -92,7 +94,8 @@ class UI::Account::BalanceReconciliation < ApplicationComponent
         items << { label: "Adjustments", value: balance.non_cash_adjustments_money, tooltip: "Manual reconciliations or other adjustments", style: :adjustment }
       end
 
-      items << { label: "Final principal", value: balance.end_balance_money, tooltip: "The final principal balance for the day", style: :final }
+      final_tooltip = receivable ? "The final principal owed to you for the day" : "The final principal balance for the day"
+      items << { label: "Final principal", value: balance.end_balance_money, tooltip: final_tooltip, style: :final }
       items
     end
 

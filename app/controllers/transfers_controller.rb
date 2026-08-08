@@ -7,6 +7,7 @@ class TransfersController < ApplicationController
   def new
     @transfer = Transfer.new
     @from_account_id = params[:from_account_id]
+    @to_account_id = params[:to_account_id]
   end
 
   def show
@@ -38,6 +39,7 @@ class TransfersController < ApplicationController
       end
     else
       @from_account_id = transfer_params[:from_account_id]
+      @to_account_id = transfer_params[:to_account_id]
       render :new, status: :unprocessable_entity
     end
   rescue Money::ConversionError

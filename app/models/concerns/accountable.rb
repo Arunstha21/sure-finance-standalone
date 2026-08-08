@@ -1,7 +1,7 @@
 module Accountable
   extend ActiveSupport::Concern
 
-  TYPES = %w[Depository Investment Crypto Property Vehicle OtherAsset CreditCard Loan OtherLiability]
+  TYPES = %w[Depository Investment Crypto Property Vehicle OtherAsset LoanReceivable CreditCard Loan OtherLiability]
 
   # Define empty hash to ensure all accountables have this defined
   SUBTYPES = {}.freeze
@@ -102,5 +102,11 @@ module Accountable
 
   def classification
     self.class.classification
+  end
+
+  # Most non-cash accounts are valuation-only. Account types that represent a
+  # principal balance can opt in so transfers change their balance history.
+  def transaction_driven_balance?
+    false
   end
 end

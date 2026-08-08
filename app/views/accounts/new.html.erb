@@ -18,6 +18,7 @@
 
     <% unless params[:classification] == "liability" %>
       <%= render "account_type", accountable: OtherAsset.new %>
+      <%= render "account_type", accountable: LoanReceivable.new %>
     <% end %>
 
     <% unless params[:classification] == "asset" %>

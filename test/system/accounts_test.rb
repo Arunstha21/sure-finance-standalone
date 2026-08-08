@@ -72,6 +72,18 @@ class AccountsTest < ApplicationSystemTestCase
     assert_account_created("OtherAsset")
   end
 
+  test "can create money lent account" do
+    assert_account_created("LoanReceivable")
+
+    within_testid("activity-menu") do
+      find("button", text: "New").click
+      assert_text "Set principal balance"
+      assert_text "Record money lent"
+      assert_text "Record principal repayment"
+      assert_no_text "New transaction"
+    end
+  end
+
   test "can create credit card account" do
     assert_account_created "CreditCard" do
       fill_in "Available credit", with: 1000

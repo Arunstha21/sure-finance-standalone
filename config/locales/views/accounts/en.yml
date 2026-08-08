@@ -74,6 +74,9 @@ en:
         new_trade: New trade
         new_transaction: New transaction
         new_transfer: New transfer
+        record_money_lent: Record money lent
+        record_principal_repayment: Record principal repayment
+        set_principal_balance: Set principal balance
         no_entries: No entries found
         pending: Pending
         search:
@@ -117,6 +120,7 @@ en:
       property: Property
       vehicle: Vehicle
       other_asset: Other Asset
+      loan_receivable: Money Lent
       credit_card: Credit Card
       loan: Loan
       other_liability: Other Liability

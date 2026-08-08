@@ -296,6 +296,53 @@ class Balance::ReverseCalculatorTest < ActiveSupport::TestCase
     )
   end
 
+  test "loan receivable transactions rebuild principal history" do
+    account = create_account_with_ledger(
+      account: { type: LoanReceivable, balance: 23000, cash_balance: 0, currency: "USD" },
+      entries: [
+        { type: "current_anchor", date: Date.current, balance: 23000 },
+        { type: "transaction", date: 1.day.ago.to_date, amount: 2000 }, # Principal repaid
+        { type: "transaction", date: 2.days.ago.to_date, amount: -5000 } # Money lent
+      ]
+    )
+
+    calculated = Balance::ReverseCalculator.new(account).calculate
+
+    assert_calculated_ledger_balances(
+      calculated_data: calculated,
+      expected_data: [
+        {
+          date: Date.current,
+          legacy_balances: { balance: 23000, cash_balance: 0 },
+          balances: { start: 23000, start_cash: 0, start_non_cash: 23000, end_cash: 0, end_non_cash: 23000, end: 23000 },
+          flows: 0,
+          adjustments: 0
+        },
+        {
+          date: 1.day.ago.to_date,
+          legacy_balances: { balance: 23000, cash_balance: 0 },
+          balances: { start: 25000, start_cash: 0, start_non_cash: 25000, end_cash: 0, end_non_cash: 23000, end: 23000 },
+          flows: { non_cash_inflows: 0, non_cash_outflows: 2000, cash_inflows: 0, cash_outflows: 0 },
+          adjustments: 0
+        },
+        {
+          date: 2.days.ago.to_date,
+          legacy_balances: { balance: 25000, cash_balance: 0 },
+          balances: { start: 20000, start_cash: 0, start_non_cash: 20000, end_cash: 0, end_non_cash: 25000, end: 25000 },
+          flows: { non_cash_inflows: 5000, non_cash_outflows: 0, cash_inflows: 0, cash_outflows: 0 },
+          adjustments: 0
+        },
+        {
+          date: 3.days.ago.to_date,
+          legacy_balances: { balance: 20000, cash_balance: 0 },
+          balances: { start: 20000, start_cash: 0, start_non_cash: 20000, end_cash: 0, end_non_cash: 20000, end: 20000 },
+          flows: 0,
+          adjustments: { cash_adjustments: 0, non_cash_adjustments: 0 }
+        }
+      ]
+    )
+  end
+
   test "non cash accounts can only use valuations and transactions will be recorded but ignored for balance calculation" do
     [ Property, Vehicle, OtherAsset, OtherLiability ].each do |account_type|
       account = create_account_with_ledger(

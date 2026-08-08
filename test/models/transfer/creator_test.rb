@@ -153,6 +153,56 @@ class Transfer::CreatorTest < ActiveSupport::TestCase
     assert_equal "Payment from #{@source_account.name}", inflow.entry.name
   end
 
+  test "creates a funds movement when lending money" do
+    receivable = @family.accounts.create!(
+      owner: users(:family_admin),
+      name: "Loan to Kanchu",
+      balance: 0,
+      currency: "USD",
+      accountable: LoanReceivable.new
+    )
+
+    transfer = Transfer::Creator.new(
+      family: @family,
+      source_account_id: @source_account.id,
+      destination_account_id: receivable.id,
+      date: @date,
+      amount: @amount
+    ).create
+
+    assert transfer.persisted?
+    assert transfer.regular_transfer?
+    assert_equal "funds_movement", transfer.outflow_transaction.kind
+    assert_equal "funds_movement", transfer.inflow_transaction.kind
+    assert_equal @amount, transfer.outflow_transaction.entry.amount
+    assert_equal(-@amount, transfer.inflow_transaction.entry.amount)
+  end
+
+  test "creates a funds movement when recording a principal repayment" do
+    receivable = @family.accounts.create!(
+      owner: users(:family_admin),
+      name: "Loan to Kanchu",
+      balance: 1000,
+      currency: "USD",
+      accountable: LoanReceivable.new
+    )
+
+    transfer = Transfer::Creator.new(
+      family: @family,
+      source_account_id: receivable.id,
+      destination_account_id: @source_account.id,
+      date: @date,
+      amount: @amount
+    ).create
+
+    assert transfer.persisted?
+    assert transfer.regular_transfer?
+    assert_equal "funds_movement", transfer.outflow_transaction.kind
+    assert_equal "funds_movement", transfer.inflow_transaction.kind
+    assert_equal @amount, transfer.outflow_transaction.entry.amount
+    assert_equal(-@amount, transfer.inflow_transaction.entry.amount)
+  end
+
   test "creates credit card payment" do
     credit_card_account = accounts(:credit_card)
 

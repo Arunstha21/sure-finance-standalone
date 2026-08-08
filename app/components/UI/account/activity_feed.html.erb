@@ -12,13 +12,26 @@
           <% unless account.linked? %>
             <% menu.with_item(
                 variant: "link",
-                text: t("accounts.show.activity.new_balance"),
+                text: account.loan_receivable? ? t("accounts.show.activity.set_principal_balance") : t("accounts.show.activity.new_balance"),
                 icon: "circle-dollar-sign",
                 href: new_valuation_path(account_id: account.id),
                 data: { turbo_frame: :modal }) %>
           <% end %>
 
-          <% unless account.crypto? %>
+          <% if account.loan_receivable? %>
+            <% menu.with_item(
+                variant: "link",
+                text: t("accounts.show.activity.record_money_lent"),
+                icon: "arrow-right-left",
+                href: new_transfer_path(to_account_id: account.id),
+                data: { turbo_frame: :modal }) %>
+            <% menu.with_item(
+                variant: "link",
+                text: t("accounts.show.activity.record_principal_repayment"),
+                icon: "arrow-right-left",
+                href: new_transfer_path(from_account_id: account.id),
+                data: { turbo_frame: :modal }) %>
+          <% elsif !account.crypto? %>
             <% if account.investment? %>
               <% menu.with_item(
                   variant: "link",
@@ -36,12 +49,14 @@
             <% end %>
           <% end %>
 
-          <% menu.with_item(
-              variant: "link",
-              text: t("accounts.show.activity.new_transfer"),
-              icon: "arrow-right-left",
-              href: new_transfer_path(from_account_id: account.id),
-              data: { turbo_frame: :modal }) %>
+          <% unless account.loan_receivable? %>
+            <% menu.with_item(
+                variant: "link",
+                text: t("accounts.show.activity.new_transfer"),
+                icon: "arrow-right-left",
+                href: new_transfer_path(from_account_id: account.id),
+                data: { turbo_frame: :modal }) %>
+          <% end %>
         <% end %>
       <% end %>
     </div>

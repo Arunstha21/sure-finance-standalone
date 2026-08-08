@@ -1,0 +1,9 @@
+---
+en:
+  loan_receivables:
+    new:
+      title: Enter money lent details
+      principal_tracking_info: Track only the principal owed to you here. Use transfers to record money lent and principal repayments; record interest as income in the receiving cash account.
+    edit:
+      edit: Edit %{account}
+      principal_tracking_info: Use transfers for money lent and principal repayments. Record interest as income in the receiving cash account so it does not change principal.
