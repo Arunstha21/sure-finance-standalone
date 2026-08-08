@@ -6,6 +6,12 @@ import_market_data:
   args:
     mode: "full"
     clear_cache: false
+
+import_nepse_market_data:
+  cron: "45 11 * * *" # 5:30 PM Nepal Time (UTC+5:45), after the archive's daily refresh
+  class: "ImportNepseMarketDataJob"
+  queue: "scheduled"
+  description: "Imports the latest public NEPSE market-data archive snapshot"
   
 clean_syncs:
   cron: "0 * * * *" # every hour

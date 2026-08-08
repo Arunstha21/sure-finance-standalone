@@ -10,6 +10,7 @@ class Security < ApplicationRecord
   EXCHANGES = YAML.safe_load_file(Rails.root.join("config", "exchanges.yml")).freeze
 
   KINDS = %w[standard cash].freeze
+  NEPSE_OPERATING_MIC = "XNEP"
 
   # Known securities provider keys — derived from the registry so adding a new
   # provider to Registry#available_providers automatically allows it here.
@@ -69,6 +70,10 @@ class Security < ApplicationRecord
     exchange_operating_mic == Provider::BinancePublic::BINANCE_MIC
   end
 
+  def nepse?
+    exchange_operating_mic == NEPSE_OPERATING_MIC
+  end
+
   # Strips the display-currency suffix from a crypto ticker (BTCUSD -> BTC,
   # ETHEUR -> ETH). Returns nil for non-crypto securities or when the ticker
   # doesn't end in a supported quote.
@@ -105,7 +110,7 @@ class Security < ApplicationRecord
   end
 
   def current_price
-    @current_price ||= find_or_fetch_price
+    @current_price ||= nepse? ? latest_nepse_archived_price : find_or_fetch_price
     return nil if @current_price.nil?
     Money.new(@current_price.price, @current_price.currency)
   end
@@ -179,5 +184,13 @@ class Security < ApplicationRecord
       return unless price_provider_changed?
       return if first_provider_price_on_changed?
       self.first_provider_price_on = nil
+    end
+
+    # NEPSE prices are loaded from a dated daily archive. Markets close on
+    # different days and times than the default provider timezone, so use the
+    # latest published close at or before the current Nepal market date.
+    def latest_nepse_archived_price
+      market_date = Time.current.in_time_zone("Asia/Kathmandu").to_date
+      prices.where("date <= ?", market_date).order(date: :desc).first
     end
 end

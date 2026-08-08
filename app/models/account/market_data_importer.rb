@@ -50,6 +50,11 @@ class Account::MarketDataImporter
     return if account_securities.empty?
 
     account_securities.each do |security|
+      # NEPSE data is populated by ImportNepseMarketDataJob as one archive
+      # download, rather than incorrectly querying the account's generic
+      # securities provider for an XNEP ticker.
+      next if security.nepse?
+
       security.import_provider_prices(
         start_date: first_required_price_date(security),
         end_date: Date.current

@@ -89,4 +89,17 @@ class MarketDataImporterTest < ActiveSupport::TestCase
 
     assert_equal 1, Security::Price.where(security: security, date: SNAPSHOT_START_DATE).count
   end
+
+  test "does not route NEPSE securities to a generic price provider" do
+    Security.create!(
+      ticker: "ACLBSL",
+      exchange_operating_mic: Security::NEPSE_OPERATING_MIC,
+      country_code: "NP"
+    )
+
+    @provider.expects(:fetch_security_prices).never
+    @provider.expects(:fetch_security_info).never
+
+    MarketDataImporter.new(mode: :snapshot).import_security_prices
+  end
 end

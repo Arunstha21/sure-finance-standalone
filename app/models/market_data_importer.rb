@@ -24,6 +24,10 @@ class MarketDataImporter
 
     # Import all securities that aren't marked as "offline" (i.e. they're available from the provider)
     Security.online.find_each do |security|
+      # NEPSE data is imported in one daily batch from its public archive.
+      # Never send its symbols to the generic per-security providers.
+      next if security.nepse?
+
       security.import_provider_prices(
         start_date: get_first_required_price_date(security),
         end_date: end_date,

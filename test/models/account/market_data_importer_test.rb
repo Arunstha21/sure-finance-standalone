@@ -112,6 +112,35 @@ class Account::MarketDataImporterTest < ActiveSupport::TestCase
     assert_equal 1, Security::Price.where(security: security, date: trade_date).count
   end
 
+  test "does not route NEPSE holdings to a generic price provider" do
+    family = Family.create!(name: "Smith", currency: "NPR")
+    account = family.accounts.create!(
+      name: "MeroShare",
+      currency: "NPR",
+      balance: 917,
+      accountable: Investment.new
+    )
+    security = Security.create!(
+      ticker: "ACLBSL",
+      exchange_operating_mic: Security::NEPSE_OPERATING_MIC,
+      country_code: "NP",
+      offline: true
+    )
+    account.holdings.create!(
+      security: security,
+      date: Date.current,
+      qty: 1,
+      price: 917,
+      amount: 917,
+      currency: "NPR"
+    )
+
+    @provider.expects(:fetch_security_prices).never
+    @provider.expects(:fetch_security_info).never
+
+    Account::MarketDataImporter.new(account).import_security_prices
+  end
+
   test "handles provider error response gracefully for security prices" do
     family = Family.create!(name: "Smith", currency: "USD")
 
