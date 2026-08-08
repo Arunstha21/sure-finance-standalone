@@ -14,6 +14,7 @@ class Provider::GoogleAiStudio < Provider
     gemini-3.5-flash-lite
     gemma-4-31b-it
   ].freeze
+  UNSUPPORTED_FUNCTION_SCHEMA_KEYWORDS = %w[additionalProperties uniqueItems].freeze
   DEFAULT_REQUEST_TIMEOUT = 60
 
   class << self
@@ -200,10 +201,27 @@ class Provider::GoogleAiStudio < Provider
           {
             "name" => function[:name] || function["name"],
             "description" => function[:description] || function["description"],
-            "parameters" => function[:params_schema] || function["params_schema"]
+            "parameters" => gemini_function_schema(function[:params_schema] || function["params_schema"])
           }.compact
         end
       } ]
+    end
+
+    # Assistant function schemas are shared with OpenAI, which supports JSON
+    # Schema keywords that Gemini's FunctionDeclaration schema rejects.
+    def gemini_function_schema(schema)
+      case schema
+      when Hash
+        schema.each_with_object({}) do |(key, value), normalized_schema|
+          next if UNSUPPORTED_FUNCTION_SCHEMA_KEYWORDS.include?(key.to_s)
+
+          normalized_schema[key] = gemini_function_schema(value)
+        end
+      when Array
+        schema.map { |value| gemini_function_schema(value) }
+      else
+        schema
+      end
     end
 
     def request(model:, payload:)

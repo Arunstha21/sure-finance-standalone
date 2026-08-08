@@ -137,6 +137,40 @@ class Provider::GoogleAiStudioTest < ActiveSupport::TestCase
     assert_equal({ "amount" => 10000, "currency" => "USD" }, function_response["response"])
   end
 
+  test "removes JSON Schema keywords Gemini does not support from function declarations" do
+    params_schema = {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        accounts: {
+          type: "array",
+          minItems: 1,
+          uniqueItems: true,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            properties: { name: { type: "string" } }
+          }
+        }
+      }
+    }
+
+    tools = @subject.send(:build_tools, [ {
+      name: "get_accounts",
+      description: "Gets accounts",
+      params_schema: params_schema
+    } ])
+    normalized_schema = tools.dig(0, "functionDeclarations", 0, "parameters")
+
+    assert_equal "object", normalized_schema[:type]
+    assert_equal 1, normalized_schema.dig(:properties, :accounts, :minItems)
+    assert_not_includes JSON.generate(normalized_schema), "additionalProperties"
+    assert_not_includes JSON.generate(normalized_schema), "uniqueItems"
+
+    assert_equal false, params_schema[:additionalProperties]
+    assert_equal true, params_schema.dig(:properties, :accounts, :uniqueItems)
+  end
+
   test "returns a provider error for a failed Google API request" do
     stub_request(:post, API_URL).to_return(
       status: 400,
